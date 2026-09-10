@@ -1,0 +1,90 @@
+param([Parameter(Mandatory=$true)][string]$SourceRoot,
+    [Parameter(Mandatory=$true)][string]$OutputRoot,
+    [switch]$Restricted)
+$ErrorActionPreference='Stop'
+$savedPath=[Environment]::GetEnvironmentVariable('PATH','Process')
+[Environment]::SetEnvironmentVariable('PATH',$null,'Process')
+[Environment]::SetEnvironmentVariable('Path',$savedPath,'Process')
+$repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+$source=[IO.Path]::GetFullPath($SourceRoot)
+$output=[IO.Path]::GetFullPath($OutputRoot)
+if (-not $output.StartsWith($repo+'\output\',[StringComparison]::OrdinalIgnoreCase) -or (Test-Path -LiteralPath $output)) { throw 'Use a fresh repository output directory.' }
+$revision=& git -C $source rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or $revision -cne '10b99693cdc3f37cdf05114bc2d5225de495c4a3') { throw 'Unexpected engine source revision.' }
+$changes=& git -C $source status --porcelain --untracked-files=all
+if ($LASTEXITCODE -ne 0 -or $changes) { throw 'Engine source must be an unmodified pinned checkout.' }
+New-Item -ItemType Directory -Path $output | Out-Null
+$console=Join-Path $repo 'games\HelenBatmanAA\scripts\Invoke-BatmanConsoleTool.ps1'
+$cmake='C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
+& $console -FilePath $cmake -Arguments @('-S',$PSScriptRoot,'-B',"$output\build",'-G','Visual Studio 18 2026','-A','x64',"-DQJS_SOURCE_ROOT=$source")
+$target=if ($Restricted) { 'HelenRestrictedEngineEvaluation' } else { 'HelenScriptEngineEvaluation' }
+& $console -FilePath $cmake -Arguments @('--build',"$output\build",'--config','Release','--target',$target,'--','/m:1','/nodeReuse:false','/v:minimal')
+$executable=Join-Path $output "build\Release\$target.exe"
+$start=[Diagnostics.ProcessStartInfo]::new($executable)
+$start.UseShellExecute=$false
+$start.CreateNoWindow=$true
+$start.RedirectStandardOutput=$true
+$start.RedirectStandardError=$true
+$process=[Diagnostics.Process]::new()
+$process.StartInfo=$start
+$recovery=$null
+$failure=$null
+$started=$false
+$worker=Join-Path $output 'build\Release\HelenSandboxWorker.exe'
+if ($Restricted) {
+    Add-Type -Path "$repo\tools\HelenSandboxProof\FixtureRecoveryOwner.cs"
+    $originalAcl=(Get-Acl -LiteralPath $worker).Sddl
+    $originalHash=(Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash
+    [IO.File]::WriteAllText("$output\original-worker-sddl.txt",$originalAcl)
+    $recovery=[FixtureRecoveryOwner]::new($worker)
+}
+try {
+    if (-not $process.Start()) { throw 'Engine evaluation did not start.' }
+    $started=$true
+    $stdout=$process.StandardOutput.ReadToEndAsync()
+    $stderr=$process.StandardError.ReadToEndAsync()
+    $timedOut=-not $process.WaitForExit(15000)
+    if ($timedOut) { $process.Kill(); if (-not $process.WaitForExit(5000)) { throw 'Evaluation failed to terminate.' } }
+    if (-not [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]@($stdout,$stderr),5000)) { throw 'Output capture deadline exceeded.' }
+    [IO.File]::WriteAllText("$output\results.jsonl",$stdout.Result)
+    [IO.File]::WriteAllText("$output\stderr.txt",$stderr.Result)
+    $expected=@('modern','ambient','source-location','memory','stack','loop')
+    if ($Restricted) { $expected=@('restricted-engine') }
+    $lines=@($stdout.Result -split '\r?\n' | Where-Object { $_ })
+    if ($timedOut -or $process.ExitCode -ne 0 -or $stderr.Result -or $lines.Count -ne $expected.Count) { throw 'Engine evaluation failed; inspect results.jsonl and stderr.txt.' }
+    for ($index=0; $index -lt $expected.Count; $index++) {
+        $record=$lines[$index] | ConvertFrom-Json
+        if ($record.case -cne $expected[$index] -or $record.outcome -cne 'Pass') { throw 'Unexpected fixture result.' }
+    }
+    if ($Restricted -and ((Get-Acl -LiteralPath $worker).Sddl -cne $originalAcl -or (Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash -cne $originalHash)) { throw 'Native worker cleanup or image integrity failed.' }
+} catch { $failure=$_.ToString() }
+finally {
+    try {
+        if ($started -and -not $process.HasExited) {
+            $process.Kill()
+            if (-not $process.WaitForExit(5000)) { throw 'Owned evaluation supervisor remains alive.' }
+        }
+        if ($recovery) {
+            $recovery.Recover("$output\build\ownership.log")
+            if ((Get-Acl -LiteralPath $worker).Sddl -cne $originalAcl) { throw 'Recovered worker ACL mismatch.' }
+        }
+        [IO.File]::WriteAllText("$output\cleanup.json",'{"recovered":true}')
+    } catch {
+        $failure=([string]$failure)+"`nRECOVERY_FAILURE: "+$_.ToString()
+        [IO.File]::WriteAllText("$output\cleanup.json",'{"recovered":false}')
+    } finally {
+        if ($recovery) { $recovery.Dispose() }
+        $process.Dispose()
+    }
+}
+if ($failure) {
+    [IO.File]::WriteAllText("$output\report.json",'{"outcome":"Fail"}')
+    [IO.File]::WriteAllText("$output\runner-error.txt",$failure)
+    throw $failure
+}
+$scope=if ($Restricted) { 'Trusted fixed engine fixtures in LPAC; not full sandbox acceptance' } else { 'Trusted engine literals outside LPAC; not sandbox acceptance' }
+$report=[ordered]@{outcome='Pass';scope=$scope;revision=$revision;sha256=(Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash;os=[Environment]::OSVersion.Version.ToString();architecture='x64';cases=$expected}
+if ($Restricted) { $report.workerSha256=$originalHash }
+$json=$report | ConvertTo-Json -Depth 4
+[IO.File]::WriteAllText("$output\report.json",$json)
+Write-Output $json

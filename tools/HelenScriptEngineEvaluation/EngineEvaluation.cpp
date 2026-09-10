@@ -1,0 +1,165 @@
+#include <windows.h>
+#include <quickjs.h>
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include "WorkerBridgeClient.h"
+
+namespace {
+/** @brief Owns a fresh interpreter for one trusted evaluation fixture; never accepts user script input. */
+class EngineEvaluation final {
+private:
+    /** @brief Runtime owner outlives its context and all script values. */
+    std::unique_ptr<JSRuntime, decltype(&JS_FreeRuntime)> Runtime{nullptr, JS_FreeRuntime};
+    /** @brief Context owner is destroyed before the runtime. */
+    std::unique_ptr<JSContext, decltype(&JS_FreeContext)> Context{nullptr, JS_FreeContext};
+    /** @brief Monotonic execution deadline, reset immediately before evaluation. */
+    std::chrono::steady_clock::time_point Deadline;
+    /** @brief Records that the host deadline, rather than a script throw, interrupted evaluation. */
+    bool Interrupted = false;
+    /** @brief Trusted launch argument retained privately; never read from JavaScript values. */
+    std::wstring BridgeArgument;
+    /** @brief One-shot authority is consumed before native I/O, even if that I/O fails. */
+    bool SnapshotConsumed = false;
+
+public:
+    /** @brief Allocates an independent runtime/context and fails explicitly if initialization fails. */
+    EngineEvaluation() {
+        Runtime.reset(JS_NewRuntime());
+        if (!Runtime) { throw std::runtime_error("runtime allocation failed"); }
+        JS_SetMemoryLimit(Runtime.get(), 16 * 1024 * 1024);
+        JS_SetMaxStackSize(Runtime.get(), 256 * 1024);
+        JS_SetCanBlock(Runtime.get(), false);
+        JS_SetInterruptHandler(Runtime.get(), Interrupt, this);
+        Context.reset(JS_NewContext(Runtime.get()));
+        if (!Context) { throw std::runtime_error("context allocation failed"); }
+    }
+
+    /** @brief Prevents duplicate ownership of the runtime and context. */
+    EngineEvaluation(const EngineEvaluation&) = delete;
+    /** @brief Prevents replacing an interpreter that owns live native callbacks. */
+    EngineEvaluation& operator=(const EngineEvaluation&) = delete;
+    /** @brief Keeps the address stored in interrupt/context callbacks stable for the runtime lifetime. */
+    EngineEvaluation(EngineEvaluation&&) = delete;
+    /** @brief Prohibits moving callback ownership to another object address. */
+    EngineEvaluation& operator=(EngineEvaluation&&) = delete;
+
+    /** @brief Requires an exact integer result without coercing a non-number return value. */
+    void ExpectInteger(const char* name, const char* source, int expected, int milliseconds = 100) {
+        JSValue value = Evaluate(source, milliseconds);
+        double actual = 0;
+        const bool passed = JS_IsNumber(value) && JS_ToFloat64(Context.get(), &actual, value) == 0 && actual == static_cast<double>(expected);
+        JS_FreeValue(Context.get(), value);
+        Require(passed, name);
+    }
+
+    /** @brief Requires an exception and optionally a host interruption or source filename in its stack. */
+    void ExpectException(const char* name, const char* source, bool interruption, bool sourceLocation = false) {
+        JSValue value = Evaluate(source);
+        const bool exception = JS_IsException(value);
+        JS_FreeValue(Context.get(), value);
+        bool locationFound = !sourceLocation;
+        if (exception) {
+            JSValue error = JS_GetException(Context.get());
+            if (sourceLocation) {
+                JSValue stack = JS_GetPropertyStr(Context.get(), error, "stack");
+                const char* text = JS_ToCString(Context.get(), stack);
+                locationFound = text != nullptr && std::strstr(text, "fixture.js") != nullptr;
+                JS_FreeCString(Context.get(), text);
+                JS_FreeValue(Context.get(), stack);
+            }
+            JS_FreeValue(Context.get(), error);
+        }
+        Require(exception && Interrupted == interruption && locationFound, name);
+    }
+
+    /** @brief Exposes only a one-shot read of the existing proof capability, then tests its authority bounds. */
+    void ExpectReadOnlyBridge(const std::wstring& argument) {
+        if (!argument.starts_with(L"bridge|")) { throw std::invalid_argument("Expected trusted bridge launch argument"); }
+        BridgeArgument = argument;
+        JS_SetContextOpaque(Context.get(), this);
+        JSValue host = JS_NewObject(Context.get());
+        if (JS_IsException(host)) { throw std::runtime_error("Host object allocation failed"); }
+        JSValue function = JS_NewCFunction(Context.get(), ReadSnapshot, "readSnapshot", 0);
+        if (JS_IsException(function)) {
+            JS_FreeValue(Context.get(), host);
+            throw std::runtime_error("Host function allocation failed");
+        }
+        if (JS_DefinePropertyValueStr(Context.get(), host, "readSnapshot", function, 0) < 0 ||
+            JS_PreventExtensions(Context.get(), host) < 0) {
+            JS_FreeValue(Context.get(), host);
+            throw std::runtime_error("Host method definition failed");
+        }
+        JSValue global = JS_GetGlobalObject(Context.get());
+        const int defined = JS_DefinePropertyValueStr(Context.get(), global, "helen", host, 0);
+        JS_FreeValue(Context.get(), global);
+        if (defined < 0) { throw std::runtime_error("Host binding publication failed"); }
+        ExpectInteger("read-only-bridge",
+            "let argumentRejected=false; try { helen.readSnapshot('not-a-capability'); } catch { argumentRejected=true; }"
+            "const snapshot=helen.readSnapshot();"
+            "let repeatRejected=false; try { helen.readSnapshot(); } catch { repeatRejected=true; }"
+            "argumentRejected && repeatRejected ? snapshot : -1;", 42, 8000);
+    }
+
+private:
+    /** @brief Runs a fixed fixture with a fresh deadline; the caller owns the returned JS value. */
+    JSValue Evaluate(const char* source, int milliseconds = 100) {
+        Deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(milliseconds);
+        Interrupted = false;
+        return JS_Eval(Context.get(), source, std::strlen(source), "fixture.js", JS_EVAL_TYPE_GLOBAL);
+    }
+
+    /** @brief Worker-thread-only callback; rejects script parameters and repeats before authenticated bounded IPC. */
+    static JSValue ReadSnapshot(JSContext* context, JSValueConst, int argc, JSValueConst*) {
+        if (argc != 0) { return JS_ThrowTypeError(context, "readSnapshot accepts no arguments"); }
+        EngineEvaluation& evaluation = *static_cast<EngineEvaluation*>(JS_GetContextOpaque(context));
+        if (evaluation.SnapshotConsumed) { return JS_ThrowTypeError(context, "readSnapshot request budget exhausted"); }
+        evaluation.SnapshotConsumed = true;
+        try {
+            return JS_NewInt32(context, helen::sandbox::WorkerBridgeClient::Run(evaluation.BridgeArgument));
+        } catch (const std::exception& error) {
+            return JS_ThrowInternalError(context, "%s", error.what());
+        } catch (...) {
+            return JS_ThrowInternalError(context, "Native bridge failed");
+        }
+    }
+
+    /** @brief Interrupts engine execution once its wall-clock budget expires; never calls host services. */
+    static int Interrupt(JSRuntime*, void* opaque) {
+        EngineEvaluation& evaluation = *static_cast<EngineEvaluation*>(opaque);
+        evaluation.Interrupted = std::chrono::steady_clock::now() >= evaluation.Deadline;
+        return evaluation.Interrupted ? 1 : 0;
+    }
+
+    /** @brief Emits fixed-name machine-readable evidence or throws for a failed fixture. */
+    static void Require(bool passed, const char* name) {
+        std::printf("{\"case\":\"%s\",\"outcome\":\"%s\"}\n", name, passed ? "Pass" : "Fail");
+        std::fflush(stdout);
+        if (!passed) { throw std::runtime_error(name); }
+    }
+};
+}
+
+/** @brief Runs trusted engine fixtures only, with Windows crash dialogs disabled and console-only errors. */
+int wmain(int argc, wchar_t** argv) {
+    SetErrorMode(0x8003);
+    try {
+        EngineEvaluation().ExpectInteger("modern", "({ value: 40 })?.value + 2", 42);
+        EngineEvaluation().ExpectInteger("ambient", "['process','require','fetch','std','os'].filter(k => typeof globalThis[k] !== 'undefined').length", 0);
+        EngineEvaluation().ExpectException("source-location", "throw new Error('fixture failure');", false, true);
+        EngineEvaluation().ExpectException("memory", "new ArrayBuffer(64 * 1024 * 1024)", false);
+        EngineEvaluation().ExpectException("stack", "function recurse(){return recurse()+1;} recurse();", false);
+        EngineEvaluation().ExpectException("loop", "while (true) {}", true);
+        if (argc > 1) {
+            if (argc != 2) { throw std::invalid_argument("Unexpected fixture arguments"); }
+            EngineEvaluation().ExpectReadOnlyBridge(argv[1]);
+        }
+        return 0;
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "ENGINE_EVALUATION_FAILURE: %s\n", error.what());
+        return 1;
+    }
+}
