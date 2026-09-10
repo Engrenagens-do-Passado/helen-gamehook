@@ -1,0 +1,9 @@
+{
+  "name": "helen-script-authoring-proof",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Development-only TypeScript compiler for the isolated read-only HelenHook fixture",
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
+}

@@ -1,5 +1,6 @@
 #include "ScriptSourceEnvelope.h"
 #include "ScriptCapabilityClient.h"
+#include "SuppliedScriptSource.h"
 #include <windows.h>
 #include <cstdio>
 #include <stdexcept>
@@ -24,6 +25,13 @@ void RejectWire(std::span<const std::byte> wire) {
     catch (const std::invalid_argument&) { rejected = true; }
     Require(rejected);
 }
+/** @brief Requires malformed command-line source to fail before any supervisor launch work. */
+void RejectBase64(std::string_view source) {
+    bool rejected = false;
+    try { (void)helen::sandbox::SuppliedScriptSource::Decode(source); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    Require(rejected);
+}
 }
 
 /** @brief Runs deterministic framing/encoding mutations with crash dialogs disabled. */
@@ -31,6 +39,16 @@ int main() {
     SetErrorMode(0x8003);
     try {
         using helen::sandbox::ScriptSourceEnvelope;
+        Require(ScriptSourceEnvelope::Decode(helen::sandbox::SuppliedScriptSource::Decode("NDI=")) == "42");
+        RejectBase64("");
+        RejectBase64("NDI");
+        RejectBase64("NDI=\n");
+        RejectBase64("ND!=");
+        RejectBase64("=AAA");
+        RejectBase64("ND==");
+        RejectBase64("wK8=");
+        RejectBase64("AA==");
+        RejectBase64(std::string(6000, 'A'));
         bool ordinaryRejected = false;
         try { helen::sandbox::ScriptCapabilityClient client(L"source|1|\\\\.\\pipe\\HelenHookProof-no-server"); }
         catch (const std::invalid_argument&) { ordinaryRejected = true; }

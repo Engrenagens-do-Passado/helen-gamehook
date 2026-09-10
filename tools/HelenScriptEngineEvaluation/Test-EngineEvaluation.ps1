@@ -3,10 +3,14 @@ param([Parameter(Mandatory=$true)][string]$SourceRoot,
     [switch]$Restricted,
     [ValidateSet('Valid','Invalid')][string]$SourceMode='Valid',
     [ValidateSet('Win32','x64')][string]$SupervisorPlatform='x64',
-    [string]$BuildRoot)
+    [string]$BuildRoot,
+    [string]$PackRoot,
+    [string]$PreparedNativeRoot)
 $ErrorActionPreference='Stop'
 if ($SourceMode -eq 'Invalid' -and -not $Restricted) { throw 'Invalid-source fixture requires LPAC mode.' }
 if ($SupervisorPlatform -eq 'Win32' -and -not $Restricted) { throw 'Win32 supervisor requires LPAC mode.' }
+if ($PackRoot -and (-not $Restricted -or $SourceMode -ne 'Valid')) { throw 'Fixture packs require the valid LPAC source mode.' }
+if ($PreparedNativeRoot -and (-not $Restricted -or $BuildRoot)) { throw 'Prepared native artifacts require LPAC mode and cannot be combined with a build cache.' }
 $savedPath=[Environment]::GetEnvironmentVariable('PATH','Process')
 [Environment]::SetEnvironmentVariable('PATH',$null,'Process')
 [Environment]::SetEnvironmentVariable('Path',$savedPath,'Process')
@@ -18,6 +22,11 @@ $revision=& git -C $source rev-parse HEAD
 if ($LASTEXITCODE -ne 0 -or $revision -cne '10b99693cdc3f37cdf05114bc2d5225de495c4a3') { throw 'Unexpected engine source revision.' }
 $changes=& git -C $source status --porcelain --untracked-files=all
 if ($LASTEXITCODE -ne 0 -or $changes) { throw 'Engine source must be an unmodified pinned checkout.' }
+$pack=$null
+if ($PackRoot) {
+    . "$repo\tools\HelenScriptAuthoringProof\Read-ProofPack.ps1"
+    $pack=Read-ProofPack $PackRoot
+}
 New-Item -ItemType Directory -Path $output | Out-Null
 $build=Join-Path $output 'build'
 if ($BuildRoot) {
@@ -26,8 +35,21 @@ if ($BuildRoot) {
 }
 $console=Join-Path $repo 'games\HelenBatmanAA\scripts\Invoke-BatmanConsoleTool.ps1'
 $cmake='C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
-& $console -FilePath $cmake -Arguments @('-S',$PSScriptRoot,'-B',$build,'-G','Visual Studio 18 2026','-A','x64',"-DQJS_SOURCE_ROOT=$source")
 $target=if ($Restricted) { 'HelenRestrictedEngineEvaluation' } else { 'HelenScriptEngineEvaluation' }
+if ($PreparedNativeRoot) {
+    $prepared=[IO.Path]::GetFullPath($PreparedNativeRoot)
+    if (-not $prepared.StartsWith($repo+'\output\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Prepared artifacts must be selected from repository output.' }
+    $receipt=Get-Content -LiteralPath "$prepared\report.json" -Raw | ConvertFrom-Json
+    if ($receipt.outcome -cne 'Pass' -or $receipt.revision -cne $revision -or $receipt.supervisorArchitecture -cne $SupervisorPlatform -or
+        $receipt.sha256 -cne (Get-FileHash -LiteralPath "$prepared\build\Release\$target.exe").Hash -or
+        $receipt.workerSha256 -cne (Get-FileHash -LiteralPath "$prepared\build\Release\HelenSandboxWorker.exe").Hash) { throw 'Prepared artifact identity or hashes do not match its successful receipt.' }
+    New-Item -ItemType Directory -Path "$output\build\Release" | Out-Null
+    Copy-Item -LiteralPath "$prepared\build\Release\$target.exe" -Destination "$output\build\Release\$target.exe"
+    Copy-Item -LiteralPath "$prepared\build\Release\HelenSandboxWorker.exe" -Destination "$output\build\Release\HelenSandboxWorker.exe"
+    if ((Get-FileHash -LiteralPath "$output\build\Release\$target.exe").Hash -cne $receipt.sha256 -or
+        (Get-FileHash -LiteralPath "$output\build\Release\HelenSandboxWorker.exe").Hash -cne $receipt.workerSha256) { throw 'Copied prepared binaries changed identity.' }
+} else {
+& $console -FilePath $cmake -Arguments @('-S',$PSScriptRoot,'-B',$build,'-G','Visual Studio 18 2026','-A','x64',"-DQJS_SOURCE_ROOT=$source")
 & $console -FilePath $cmake -Arguments @('--build',$build,'--config','Release','--target',$target,'--','/m:1','/nodeReuse:false','/v:minimal')
 if ($BuildRoot) {
     New-Item -ItemType Directory -Path "$output\build\Release" | Out-Null
@@ -38,6 +60,7 @@ if ($Restricted -and $SupervisorPlatform -eq 'Win32') {
     & $console -FilePath 'C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe' -Arguments @(
         "$PSScriptRoot\HelenRestrictedEngineEvaluation.Win32.vcxproj",'/t:Build','/p:Configuration=Release','/p:Platform=Win32',"/p:ProofOutput=$output",'/m:1','/nodeReuse:false','/v:minimal')
 }
+}
 $executable=Join-Path $output "build\Release\$target.exe"
 $start=[Diagnostics.ProcessStartInfo]::new($executable)
 $start.UseShellExecute=$false
@@ -45,8 +68,10 @@ $start.CreateNoWindow=$true
 $start.RedirectStandardOutput=$true
 $start.RedirectStandardError=$true
 if ($SourceMode -eq 'Invalid') { $start.Arguments='--invalid-source' }
+if ($pack) { $start.Arguments='--source-base64 '+$pack.SourceBase64 }
 $process=[Diagnostics.Process]::new()
 $process.StartInfo=$start
+. "$repo\tools\ConsoleProcessPolicy.ps1"
 $recovery=$null
 $failure=$null
 $started=$false
@@ -58,6 +83,7 @@ if ($Restricted) {
     [IO.File]::WriteAllText("$output\original-worker-sddl.txt",$originalAcl)
     $recovery=[FixtureRecoveryOwner]::new($worker)
 }
+$previousErrorMode=[HelenConsoleProcessPolicy]::SetErrorMode(0x8003)
 try {
     if (-not $process.Start()) { throw 'Engine evaluation did not start.' }
     $started=$true
@@ -96,6 +122,7 @@ finally {
     } finally {
         if ($recovery) { $recovery.Dispose() }
         $process.Dispose()
+        [void][HelenConsoleProcessPolicy]::SetErrorMode($previousErrorMode)
     }
 }
 if ($failure) {
@@ -106,6 +133,7 @@ if ($failure) {
 $scope=if ($Restricted) { 'Trusted fixed engine fixtures in LPAC; not full sandbox acceptance' } else { 'Trusted engine literals outside LPAC; not sandbox acceptance' }
 $report=[ordered]@{outcome='Pass';scope=$scope;revision=$revision;sha256=(Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash;os=[Environment]::OSVersion.Version.ToString();architecture='x64';cases=$expected}
 if ($Restricted) { $report.workerSha256=$originalHash; $report.supervisorArchitecture=$SupervisorPlatform }
+if ($pack) { $report.packSha256=$pack.Sha256; $report.nativeRebuilt=(-not [bool]$PreparedNativeRoot) }
 $json=$report | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText("$output\report.json",$json)
 Write-Output $json

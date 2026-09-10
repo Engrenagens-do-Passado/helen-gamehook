@@ -11,6 +11,7 @@
   <PropertyGroup><OutDir>$(ProofOutput)\build\Release\</OutDir><TargetName>HelenRestrictedEngineEvaluation</TargetName></PropertyGroup>
   <ItemGroup>
     <ClCompile Include="RestrictedEvaluation.cpp" /><ClCompile Include="ScriptSourceEnvelope.cpp" />
+    <ClCompile Include="SuppliedScriptSource.cpp" />
     <ClCompile Include="..\HelenSandboxProof\AppContainerProfile.cpp" />
     <ClCompile Include="..\HelenSandboxProof\WorkerTokenPolicy.cpp" />
     <ClCompile Include="..\HelenSandboxProof\WorkerProcess.cpp" />

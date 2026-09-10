@@ -38,7 +38,7 @@ target_include_directories(HelenEvaluationTransport PUBLIC "${PROOF_ROOT}")
 target_link_libraries(HelenEvaluationTransport PUBLIC advapi32)
 target_link_libraries(HelenScriptEngineEvaluation PRIVATE HelenEvaluationTransport)
 target_link_libraries(HelenSandboxWorker PRIVATE HelenEvaluationTransport)
-add_executable(HelenRestrictedEngineEvaluation RestrictedEvaluation.cpp ScriptSourceEnvelope.cpp
+add_executable(HelenRestrictedEngineEvaluation RestrictedEvaluation.cpp ScriptSourceEnvelope.cpp SuppliedScriptSource.cpp
     "${PROOF_ROOT}/AppContainerProfile.cpp"
     "${PROOF_ROOT}/WorkerProcess.cpp"
     "${PROOF_ROOT}/RestrictedWorkerLauncher.cpp"
@@ -56,7 +56,7 @@ target_include_directories(HelenRestrictedEngineEvaluation PRIVATE "${PROOF_ROOT
 target_link_libraries(HelenRestrictedEngineEvaluation PRIVATE advapi32 userenv bcrypt HelenEvaluationTransport)
 add_dependencies(HelenRestrictedEngineEvaluation HelenSandboxWorker)
 
-add_executable(HelenSourceEnvelopeTests SourceEnvelopeTests.cpp ScriptSourceEnvelope.cpp ScriptCapabilityClient.cpp)
+add_executable(HelenSourceEnvelopeTests SourceEnvelopeTests.cpp ScriptSourceEnvelope.cpp ScriptCapabilityClient.cpp SuppliedScriptSource.cpp)
 target_compile_features(HelenSourceEnvelopeTests PRIVATE cxx_std_20)
 target_compile_definitions(HelenSourceEnvelopeTests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_compile_options(HelenSourceEnvelopeTests PRIVATE /W4 /WX)

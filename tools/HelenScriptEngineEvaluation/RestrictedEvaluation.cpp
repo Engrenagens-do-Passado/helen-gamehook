@@ -9,13 +9,21 @@
 #include "RestrictedWorkerLauncher.h"
 #include "LocalCapabilityPipe.h"
 #include "ScriptSourceEnvelope.h"
+#include "SuppliedScriptSource.h"
 
 /** @brief Runs only the adjacent fixed-script fixture under the existing validated LPAC launcher. */
 int main(int argc, char** argv) {
     SetErrorMode(0x8003);
     try {
         const bool rejectSource = argc == 2 && std::string_view(argv[1]) == "--invalid-source";
-        if (argc != 1 && !rejectSource) { throw std::invalid_argument("Unknown restricted fixture mode"); }
+        const bool suppliedSource = argc == 3 && std::string_view(argv[1]) == "--source-base64";
+        if (argc != 1 && !rejectSource && !suppliedSource) { throw std::invalid_argument("Unknown restricted fixture mode"); }
+        auto source = suppliedSource ? helen::sandbox::SuppliedScriptSource::Decode(argv[2]) : helen::sandbox::ScriptSourceEnvelope::Encode(
+            "let argumentRejected=false; try { helen.readSnapshot('not-a-capability'); } catch { argumentRejected=true; }"
+            "const snapshot=helen.readSnapshot();"
+            "let repeatRejected=false; try { helen.readSnapshot(); } catch { repeatRejected=true; }"
+            "argumentRejected && repeatRejected ? snapshot : -1;");
+        if (rejectSource) { source[0] = std::byte{0}; }
         std::array<wchar_t, 32768> path{};
         const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
         if (length == 0 || length >= path.size()) { throw std::runtime_error("Evaluation image path unavailable"); }
@@ -26,12 +34,6 @@ int main(int argc, char** argv) {
             helen::sandbox::LocalCapabilityPipe pipe(profile.GetSid());
             helen::sandbox::WorkerProcess worker = launcher.Launch(workerImage,
                 L"source|" + std::to_wstring(GetCurrentProcessId()) + L"|" + pipe.GetName());
-            auto source = helen::sandbox::ScriptSourceEnvelope::Encode(
-                "let argumentRejected=false; try { helen.readSnapshot('not-a-capability'); } catch { argumentRejected=true; }"
-                "const snapshot=helen.readSnapshot();"
-                "let repeatRejected=false; try { helen.readSnapshot(); } catch { repeatRejected=true; }"
-                "argumentRejected && repeatRejected ? snapshot : -1;");
-            if (rejectSource) { source[0] = std::byte{0}; }
             worker.Resume();
             bool sourceClosed = false;
             try { pipe.ServeSource(worker, profile.GetSid(), source); }
