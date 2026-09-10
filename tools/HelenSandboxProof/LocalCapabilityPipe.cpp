@@ -50,6 +50,13 @@ namespace helen::sandbox {
     LocalCapabilityPipe::LocalCapabilityPipe(PSID container) : Name(NewName()),Pipe(CreateEndpoint(Name,container)) {}
     const std::wstring& LocalCapabilityPipe::GetName() const noexcept { return Name; }
     void LocalCapabilityPipe::Serve(const WorkerProcess& worker,PSID container,unsigned requests) {
+        ServeSession(worker,container,requests,{});
+    }
+    void LocalCapabilityPipe::ServeSource(const WorkerProcess& worker,PSID container,std::span<const std::byte> envelope) {
+        if (envelope.size()!=4096) { throw std::invalid_argument("Source mode requires one fixed transport envelope"); }
+        ServeSession(worker,container,1,envelope);
+    }
+    void LocalCapabilityPipe::ServeSession(const WorkerProcess& worker,PSID container,unsigned requests,std::span<const std::byte> initialMessage) {
         if (requests==0 || requests>8) { throw std::invalid_argument("Request budget outside proof limit"); }
         try {
             PipeIo::Connect(Pipe.Get());
@@ -60,6 +67,7 @@ namespace helen::sandbox {
             std::array<std::byte,16> session{};
             if (BCryptGenRandom(nullptr,reinterpret_cast<PUCHAR>(session.data()),static_cast<ULONG>(session.size()),BCRYPT_USE_SYSTEM_PREFERRED_RNG)!=0) { throw std::runtime_error("Session entropy unavailable"); }
             PipeIo::Write(Pipe.Get(),session);
+            if (!initialMessage.empty()) { PipeIo::Write(Pipe.Get(),initialMessage); }
             WorkerSession authorization(session);
             for (unsigned index=0;index<requests;++index) {
                 std::array<std::byte,BridgeCodec::WireSize> bytes{};

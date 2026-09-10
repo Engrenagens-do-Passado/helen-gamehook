@@ -73,6 +73,18 @@ namespace {
     }
 }
 namespace helen::sandbox {
+    void WorkerTokenPolicy::RequireRestrictedSelf() {
+        const NativeHandle token=Open(GetCurrentProcess());
+        if (Scalar(token.Get(),TokenIsAppContainer)!=1) { throw std::invalid_argument("Source client requires an LPAC worker"); }
+        const auto identity=Query(token.Get(),TokenAppContainerSid);
+        if (identity.size()<sizeof(TOKEN_APPCONTAINER_INFORMATION)) { throw std::invalid_argument("Truncated self container identity"); }
+        TOKEN_APPCONTAINER_INFORMATION information;
+        std::memcpy(&information,identity.data(),sizeof(information));
+        RequireRange(identity.data(),identity.size(),information.TokenAppContainer,8);
+        if (!IsValidSid(information.TokenAppContainer)) { throw std::invalid_argument("Invalid self container SID"); }
+        RequireRange(identity.data(),identity.size(),information.TokenAppContainer,GetLengthSid(information.TokenAppContainer));
+        RequireRestrictedWithKnownPrivileges(GetCurrentProcess(),information.TokenAppContainer);
+    }
     void WorkerTokenPolicy::RemoveUnexpectedPrivileges(HANDLE process) {
         HANDLE raw=nullptr;
         if (!OpenProcessToken(process,TOKEN_QUERY|TOKEN_ADJUST_PRIVILEGES,&raw)) { throw std::system_error(GetLastError(),std::system_category(),"Open worker privilege initialization token"); }
@@ -104,6 +116,14 @@ namespace helen::sandbox {
         if (Scalar(token,TokenElevation)!=0 || level>=SECURITY_MANDATORY_HIGH_RID) { throw std::invalid_argument("Elevated hosts are not supported"); }
     }
     void WorkerTokenPolicy::RequireRestricted(HANDLE process, PSID expected) {
+        LUID traverse;
+        if (!LookupPrivilegeValueW(nullptr,SE_CHANGE_NOTIFY_NAME,&traverse)) { throw std::system_error(GetLastError(),std::system_category(),"Privilege lookup"); }
+        if (traverse.LowPart!=TraversalPrivilege.LowPart || traverse.HighPart!=TraversalPrivilege.HighPart) {
+            throw std::runtime_error("Windows traversal privilege differs from the supported NT ABI");
+        }
+        RequireRestrictedWithKnownPrivileges(process,expected);
+    }
+    void WorkerTokenPolicy::RequireRestrictedWithKnownPrivileges(HANDLE process, PSID expected) {
         const NativeHandle token=Open(process);
         if (Scalar(token.Get(),TokenIsAppContainer)!=1 || Scalar(token.Get(),TokenElevation)!=0) {
             throw std::invalid_argument("Worker is not an unelevated LPAC");
@@ -120,9 +140,7 @@ namespace helen::sandbox {
         if (reinterpret_cast<const TOKEN_GROUPS*>(capabilities.data())->GroupCount!=0) { throw std::invalid_argument("Worker has undeclared capabilities"); }
         const auto privileges=Query(token.Get(),TokenPrivileges);
         const auto* list=reinterpret_cast<const TOKEN_PRIVILEGES*>(privileges.data());
-        LUID traverse;
-        if (!LookupPrivilegeValueW(nullptr,SE_CHANGE_NOTIFY_NAME,&traverse)) { throw std::system_error(GetLastError(),std::system_category(),"Privilege lookup"); }
-        WorkerPrivilegePolicy::Require(std::span(list->Privileges,list->PrivilegeCount),traverse);
+        WorkerPrivilegePolicy::Require(std::span(list->Privileges,list->PrivilegeCount),TraversalPrivilege);
         const auto groups=Query(token.Get(),TokenGroups);
         const auto* groupList=reinterpret_cast<const TOKEN_GROUPS*>(groups.data());
         for (DWORD index=0; index<groupList->GroupCount; ++index) {

@@ -3,14 +3,19 @@
 #include <cstdio>
 #include <filesystem>
 #include <stdexcept>
+#include <string_view>
+#include <system_error>
 #include "AppContainerProfile.h"
 #include "RestrictedWorkerLauncher.h"
 #include "LocalCapabilityPipe.h"
+#include "ScriptSourceEnvelope.h"
 
 /** @brief Runs only the adjacent fixed-script fixture under the existing validated LPAC launcher. */
-int main() {
+int main(int argc, char** argv) {
     SetErrorMode(0x8003);
     try {
+        const bool rejectSource = argc == 2 && std::string_view(argv[1]) == "--invalid-source";
+        if (argc != 1 && !rejectSource) { throw std::invalid_argument("Unknown restricted fixture mode"); }
         std::array<wchar_t, 32768> path{};
         const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
         if (length == 0 || length >= path.size()) { throw std::runtime_error("Evaluation image path unavailable"); }
@@ -20,15 +25,33 @@ int main() {
         {
             helen::sandbox::LocalCapabilityPipe pipe(profile.GetSid());
             helen::sandbox::WorkerProcess worker = launcher.Launch(workerImage,
-                L"bridge|" + std::to_wstring(GetCurrentProcessId()) + L"|" + pipe.GetName());
+                L"source|" + std::to_wstring(GetCurrentProcessId()) + L"|" + pipe.GetName());
+            auto source = helen::sandbox::ScriptSourceEnvelope::Encode(
+                "let argumentRejected=false; try { helen.readSnapshot('not-a-capability'); } catch { argumentRejected=true; }"
+                "const snapshot=helen.readSnapshot();"
+                "let repeatRejected=false; try { helen.readSnapshot(); } catch { repeatRejected=true; }"
+                "argumentRejected && repeatRejected ? snapshot : -1;");
+            if (rejectSource) { source[0] = std::byte{0}; }
             worker.Resume();
-            pipe.Serve(worker, profile.GetSid());
+            bool sourceClosed = false;
+            try { pipe.ServeSource(worker, profile.GetSid(), source); }
+            catch (const std::system_error& error) {
+                const int code = error.code().value();
+                if (!rejectSource || (code != ERROR_BROKEN_PIPE && code != ERROR_PIPE_NOT_CONNECTED && code != ERROR_NO_DATA)) {
+                    DWORD workerStatus = 0;
+                    if (GetExitCodeProcess(worker.ProcessHandle(), &workerStatus)) { std::fprintf(stderr, "SOURCE_WORKER_EXIT: %lu\n", workerStatus); }
+                    throw;
+                }
+                sourceClosed = true;
+            }
             const DWORD result = worker.Wait(10000);
-            if (result != 0) { throw std::runtime_error("Restricted engine fixtures failed: exit " + std::to_string(result)); }
+            if (rejectSource) {
+                if (!sourceClosed || result != 45) { throw std::runtime_error("Malformed source did not fail before capability dispatch"); }
+            } else if (result != 0) { throw std::runtime_error("Restricted engine fixtures failed: exit " + std::to_string(result)); }
         }
         launcher.Close();
         profile.Close();
-        std::puts("{\"case\":\"restricted-engine\",\"outcome\":\"Pass\"}");
+        std::puts(rejectSource ? "{\"case\":\"source-rejection\",\"outcome\":\"Pass\"}" : "{\"case\":\"restricted-engine\",\"outcome\":\"Pass\"}");
         return 0;
     } catch (const std::exception& error) {
         std::fprintf(stderr, "RESTRICTED_ENGINE_FAILURE: %s\n", error.what());

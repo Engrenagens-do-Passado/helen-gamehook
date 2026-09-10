@@ -1,0 +1,33 @@
+#pragma once
+#include "NativeHandle.h"
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+
+namespace helen::sandbox {
+/** @brief Owns an authenticated source-delivery session and one read-only request; exposes no endpoint to JavaScript. */
+class ScriptCapabilityClient final {
+private:
+    /** @brief Non-inherited endpoint remains owned for both source delivery and the capability reply. */
+    NativeHandle Pipe;
+    /** @brief Supervisor-issued identity binds requests to this live session. */
+    std::array<std::byte, 16> Session{};
+    /** @brief Validated, bounded UTF-8 copied from the supervisor's source envelope. */
+    std::string Source;
+    /** @brief Prevents replay or automatic retries after either success or failure. */
+    bool Consumed = false;
+public:
+    /** @brief Authenticates the expected supervisor and validates source before any script can execute. */
+    explicit ScriptCapabilityClient(const std::wstring& argument);
+    /** @brief Prevents multiple owners from issuing requests using one session. */
+    ScriptCapabilityClient(const ScriptCapabilityClient&) = delete;
+    /** @brief Returns the immutable source copy, whose lifetime is bounded by this session owner. */
+    const std::string& GetSource() const noexcept;
+    /** @brief Performs exactly one bounded ReadSnapshot call, consuming authority before I/O. */
+    std::uint32_t ReadSnapshot();
+private:
+    /** @brief Validates a source-mode launch descriptor, opens only the local proof namespace, and verifies server PID. */
+    static NativeHandle Connect(const std::wstring& argument);
+};
+}

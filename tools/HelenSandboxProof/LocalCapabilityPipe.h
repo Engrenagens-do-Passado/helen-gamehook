@@ -2,6 +2,8 @@
 #include "NativeHandle.h"
 #include "WorkerProcess.h"
 #include <string>
+#include <span>
+#include <cstddef>
 namespace helen::sandbox {
     /** @brief Owns one local endpoint restricted to an exact container and authenticated process. */
     class LocalCapabilityPipe {
@@ -16,5 +18,10 @@ namespace helen::sandbox {
         const std::wstring& GetName() const noexcept;
         /** @brief Authenticates the connecting worker before a read-only request is processed. */
         void Serve(const WorkerProcess& worker, PSID container, unsigned requests=1);
+        /** @brief Sends one fixed 4096-byte supervisor-owned source envelope after peer authentication, then serves one read. */
+        void ServeSource(const WorkerProcess& worker, PSID container, std::span<const std::byte> envelope);
+    private:
+        /** @brief Shares peer/session checks between the original protocol and explicit source-delivery mode. */
+        void ServeSession(const WorkerProcess& worker, PSID container, unsigned requests, std::span<const std::byte> initialMessage);
     };
 }

@@ -8,14 +8,14 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "Static engine" FORCE)
 set(QJS_BUILD_LIBC OFF CACHE BOOL "No operating-system modules" FORCE)
 set(QJS_ENABLE_INSTALL OFF CACHE BOOL "Evaluation only" FORCE)
 add_subdirectory("${QJS_SOURCE_ROOT}" quickjs EXCLUDE_FROM_ALL)
-add_executable(HelenScriptEngineEvaluation EngineEvaluation.cpp)
+add_executable(HelenScriptEngineEvaluation EngineEvaluation.cpp ScriptCapabilityClient.cpp ScriptSourceEnvelope.cpp)
 target_compile_features(HelenScriptEngineEvaluation PRIVATE cxx_std_20)
 target_compile_definitions(HelenScriptEngineEvaluation PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_compile_options(HelenScriptEngineEvaluation PRIVATE /W4 /WX)
 target_link_options(HelenScriptEngineEvaluation PRIVATE /STACK:8388608)
 target_link_libraries(HelenScriptEngineEvaluation PRIVATE qjs)
 
-add_executable(HelenSandboxWorker EngineEvaluation.cpp)
+add_executable(HelenSandboxWorker EngineEvaluation.cpp ScriptCapabilityClient.cpp ScriptSourceEnvelope.cpp)
 target_compile_features(HelenSandboxWorker PRIVATE cxx_std_20)
 target_compile_definitions(HelenSandboxWorker PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_compile_options(HelenSandboxWorker PRIVATE /W4 /WX)
@@ -24,6 +24,7 @@ target_link_libraries(HelenSandboxWorker PRIVATE qjs)
 
 set(PROOF_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../HelenSandboxProof")
 add_library(HelenEvaluationTransport STATIC
+    "${PROOF_ROOT}/WorkerTokenPolicy.cpp"
     "${PROOF_ROOT}/WorkerBridgeClient.cpp"
     "${PROOF_ROOT}/PipeIo.cpp"
     "${PROOF_ROOT}/PipeOperation.cpp"
@@ -34,11 +35,11 @@ target_compile_features(HelenEvaluationTransport PUBLIC cxx_std_20)
 target_compile_definitions(HelenEvaluationTransport PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE _WIN32_WINNT=0x0A00)
 target_compile_options(HelenEvaluationTransport PRIVATE /W4 /WX)
 target_include_directories(HelenEvaluationTransport PUBLIC "${PROOF_ROOT}")
+target_link_libraries(HelenEvaluationTransport PUBLIC advapi32)
 target_link_libraries(HelenScriptEngineEvaluation PRIVATE HelenEvaluationTransport)
 target_link_libraries(HelenSandboxWorker PRIVATE HelenEvaluationTransport)
-add_executable(HelenRestrictedEngineEvaluation RestrictedEvaluation.cpp
+add_executable(HelenRestrictedEngineEvaluation RestrictedEvaluation.cpp ScriptSourceEnvelope.cpp
     "${PROOF_ROOT}/AppContainerProfile.cpp"
-    "${PROOF_ROOT}/WorkerTokenPolicy.cpp"
     "${PROOF_ROOT}/WorkerProcess.cpp"
     "${PROOF_ROOT}/RestrictedWorkerLauncher.cpp"
     "${PROOF_ROOT}/ScopedFileGrant.cpp"
@@ -54,3 +55,9 @@ target_compile_options(HelenRestrictedEngineEvaluation PRIVATE /W4 /WX)
 target_include_directories(HelenRestrictedEngineEvaluation PRIVATE "${PROOF_ROOT}")
 target_link_libraries(HelenRestrictedEngineEvaluation PRIVATE advapi32 userenv bcrypt HelenEvaluationTransport)
 add_dependencies(HelenRestrictedEngineEvaluation HelenSandboxWorker)
+
+add_executable(HelenSourceEnvelopeTests SourceEnvelopeTests.cpp ScriptSourceEnvelope.cpp ScriptCapabilityClient.cpp)
+target_compile_features(HelenSourceEnvelopeTests PRIVATE cxx_std_20)
+target_compile_definitions(HelenSourceEnvelopeTests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_options(HelenSourceEnvelopeTests PRIVATE /W4 /WX)
+target_link_libraries(HelenSourceEnvelopeTests PRIVATE HelenEvaluationTransport)

@@ -1,0 +1,32 @@
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Engine-free x86 supervisor for the x64 LPAC JavaScript worker fixture. -->
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals"><ProjectGuid>{B8956CB9-97C6-47AA-A96F-C066620FC944}</ProjectGuid><WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration"><ConfigurationType>Application</ConfigurationType><PlatformToolset>v143</PlatformToolset></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="..\HelenSandboxProof\ProofProject.props" />
+  <PropertyGroup><OutDir>$(ProofOutput)\build\Release\</OutDir><TargetName>HelenRestrictedEngineEvaluation</TargetName></PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="RestrictedEvaluation.cpp" /><ClCompile Include="ScriptSourceEnvelope.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\AppContainerProfile.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\WorkerTokenPolicy.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\WorkerProcess.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\RestrictedWorkerLauncher.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\ScopedFileGrant.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\ProcessAttributes.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\WorkerCreation.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\FixtureJournal.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\LocalCapabilityPipe.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\WorkerSession.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\ProofCapabilityService.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\PipeIo.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\PipeOperation.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\PipeCompletion.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\PipeOperationQueue.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\BridgeCodec.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

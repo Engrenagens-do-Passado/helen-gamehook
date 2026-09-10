@@ -1,7 +1,12 @@
 param([Parameter(Mandatory=$true)][string]$SourceRoot,
     [Parameter(Mandatory=$true)][string]$OutputRoot,
-    [switch]$Restricted)
+    [switch]$Restricted,
+    [ValidateSet('Valid','Invalid')][string]$SourceMode='Valid',
+    [ValidateSet('Win32','x64')][string]$SupervisorPlatform='x64',
+    [string]$BuildRoot)
 $ErrorActionPreference='Stop'
+if ($SourceMode -eq 'Invalid' -and -not $Restricted) { throw 'Invalid-source fixture requires LPAC mode.' }
+if ($SupervisorPlatform -eq 'Win32' -and -not $Restricted) { throw 'Win32 supervisor requires LPAC mode.' }
 $savedPath=[Environment]::GetEnvironmentVariable('PATH','Process')
 [Environment]::SetEnvironmentVariable('PATH',$null,'Process')
 [Environment]::SetEnvironmentVariable('Path',$savedPath,'Process')
@@ -14,17 +19,32 @@ if ($LASTEXITCODE -ne 0 -or $revision -cne '10b99693cdc3f37cdf05114bc2d5225de495
 $changes=& git -C $source status --porcelain --untracked-files=all
 if ($LASTEXITCODE -ne 0 -or $changes) { throw 'Engine source must be an unmodified pinned checkout.' }
 New-Item -ItemType Directory -Path $output | Out-Null
+$build=Join-Path $output 'build'
+if ($BuildRoot) {
+    $build=[IO.Path]::GetFullPath($BuildRoot)
+    if (-not $build.StartsWith($repo+'\output\',[StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath "$build\CMakeCache.txt")) { throw 'Incremental build must be an existing evaluation build under repository output.' }
+}
 $console=Join-Path $repo 'games\HelenBatmanAA\scripts\Invoke-BatmanConsoleTool.ps1'
 $cmake='C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
-& $console -FilePath $cmake -Arguments @('-S',$PSScriptRoot,'-B',"$output\build",'-G','Visual Studio 18 2026','-A','x64',"-DQJS_SOURCE_ROOT=$source")
+& $console -FilePath $cmake -Arguments @('-S',$PSScriptRoot,'-B',$build,'-G','Visual Studio 18 2026','-A','x64',"-DQJS_SOURCE_ROOT=$source")
 $target=if ($Restricted) { 'HelenRestrictedEngineEvaluation' } else { 'HelenScriptEngineEvaluation' }
-& $console -FilePath $cmake -Arguments @('--build',"$output\build",'--config','Release','--target',$target,'--','/m:1','/nodeReuse:false','/v:minimal')
+& $console -FilePath $cmake -Arguments @('--build',$build,'--config','Release','--target',$target,'--','/m:1','/nodeReuse:false','/v:minimal')
+if ($BuildRoot) {
+    New-Item -ItemType Directory -Path "$output\build\Release" | Out-Null
+    Copy-Item -LiteralPath "$build\Release\$target.exe" -Destination "$output\build\Release\$target.exe"
+    if ($Restricted) { Copy-Item -LiteralPath "$build\Release\HelenSandboxWorker.exe" -Destination "$output\build\Release\HelenSandboxWorker.exe" }
+}
+if ($Restricted -and $SupervisorPlatform -eq 'Win32') {
+    & $console -FilePath 'C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe' -Arguments @(
+        "$PSScriptRoot\HelenRestrictedEngineEvaluation.Win32.vcxproj",'/t:Build','/p:Configuration=Release','/p:Platform=Win32',"/p:ProofOutput=$output",'/m:1','/nodeReuse:false','/v:minimal')
+}
 $executable=Join-Path $output "build\Release\$target.exe"
 $start=[Diagnostics.ProcessStartInfo]::new($executable)
 $start.UseShellExecute=$false
 $start.CreateNoWindow=$true
 $start.RedirectStandardOutput=$true
 $start.RedirectStandardError=$true
+if ($SourceMode -eq 'Invalid') { $start.Arguments='--invalid-source' }
 $process=[Diagnostics.Process]::new()
 $process.StartInfo=$start
 $recovery=$null
@@ -50,6 +70,7 @@ try {
     [IO.File]::WriteAllText("$output\stderr.txt",$stderr.Result)
     $expected=@('modern','ambient','source-location','memory','stack','loop')
     if ($Restricted) { $expected=@('restricted-engine') }
+    if ($SourceMode -eq 'Invalid') { $expected=@('source-rejection') }
     $lines=@($stdout.Result -split '\r?\n' | Where-Object { $_ })
     if ($timedOut -or $process.ExitCode -ne 0 -or $stderr.Result -or $lines.Count -ne $expected.Count) { throw 'Engine evaluation failed; inspect results.jsonl and stderr.txt.' }
     for ($index=0; $index -lt $expected.Count; $index++) {
@@ -84,7 +105,7 @@ if ($failure) {
 }
 $scope=if ($Restricted) { 'Trusted fixed engine fixtures in LPAC; not full sandbox acceptance' } else { 'Trusted engine literals outside LPAC; not sandbox acceptance' }
 $report=[ordered]@{outcome='Pass';scope=$scope;revision=$revision;sha256=(Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash;os=[Environment]::OSVersion.Version.ToString();architecture='x64';cases=$expected}
-if ($Restricted) { $report.workerSha256=$originalHash }
+if ($Restricted) { $report.workerSha256=$originalHash; $report.supervisorArchitecture=$SupervisorPlatform }
 $json=$report | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText("$output\report.json",$json)
 Write-Output $json

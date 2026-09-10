@@ -6,7 +6,9 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
-#include "WorkerBridgeClient.h"
+#include <system_error>
+#include "ScriptCapabilityClient.h"
+#include "SourceEnvelopeError.h"
 
 namespace {
 /** @brief Owns a fresh interpreter for one trusted evaluation fixture; never accepts user script input. */
@@ -20,10 +22,6 @@ private:
     std::chrono::steady_clock::time_point Deadline;
     /** @brief Records that the host deadline, rather than a script throw, interrupted evaluation. */
     bool Interrupted = false;
-    /** @brief Trusted launch argument retained privately; never read from JavaScript values. */
-    std::wstring BridgeArgument;
-    /** @brief One-shot authority is consumed before native I/O, even if that I/O fails. */
-    bool SnapshotConsumed = false;
 
 public:
     /** @brief Allocates an independent runtime/context and fails explicitly if initialization fails. */
@@ -77,10 +75,8 @@ public:
     }
 
     /** @brief Exposes only a one-shot read of the existing proof capability, then tests its authority bounds. */
-    void ExpectReadOnlyBridge(const std::wstring& argument) {
-        if (!argument.starts_with(L"bridge|")) { throw std::invalid_argument("Expected trusted bridge launch argument"); }
-        BridgeArgument = argument;
-        JS_SetContextOpaque(Context.get(), this);
+    void ExpectReadOnlyBridge(helen::sandbox::ScriptCapabilityClient& client) {
+        JS_SetContextOpaque(Context.get(), &client);
         JSValue host = JS_NewObject(Context.get());
         if (JS_IsException(host)) { throw std::runtime_error("Host object allocation failed"); }
         JSValue function = JS_NewCFunction(Context.get(), ReadSnapshot, "readSnapshot", 0);
@@ -97,11 +93,7 @@ public:
         const int defined = JS_DefinePropertyValueStr(Context.get(), global, "helen", host, 0);
         JS_FreeValue(Context.get(), global);
         if (defined < 0) { throw std::runtime_error("Host binding publication failed"); }
-        ExpectInteger("read-only-bridge",
-            "let argumentRejected=false; try { helen.readSnapshot('not-a-capability'); } catch { argumentRejected=true; }"
-            "const snapshot=helen.readSnapshot();"
-            "let repeatRejected=false; try { helen.readSnapshot(); } catch { repeatRejected=true; }"
-            "argumentRejected && repeatRejected ? snapshot : -1;", 42, 8000);
+        ExpectInteger("read-only-bridge", client.GetSource().c_str(), 42, 8000);
     }
 
 private:
@@ -115,11 +107,9 @@ private:
     /** @brief Worker-thread-only callback; rejects script parameters and repeats before authenticated bounded IPC. */
     static JSValue ReadSnapshot(JSContext* context, JSValueConst, int argc, JSValueConst*) {
         if (argc != 0) { return JS_ThrowTypeError(context, "readSnapshot accepts no arguments"); }
-        EngineEvaluation& evaluation = *static_cast<EngineEvaluation*>(JS_GetContextOpaque(context));
-        if (evaluation.SnapshotConsumed) { return JS_ThrowTypeError(context, "readSnapshot request budget exhausted"); }
-        evaluation.SnapshotConsumed = true;
+        helen::sandbox::ScriptCapabilityClient& client = *static_cast<helen::sandbox::ScriptCapabilityClient*>(JS_GetContextOpaque(context));
         try {
-            return JS_NewInt32(context, helen::sandbox::WorkerBridgeClient::Run(evaluation.BridgeArgument));
+            return JS_NewUint32(context, client.ReadSnapshot());
         } catch (const std::exception& error) {
             return JS_ThrowInternalError(context, "%s", error.what());
         } catch (...) {
@@ -155,9 +145,16 @@ int wmain(int argc, wchar_t** argv) {
         EngineEvaluation().ExpectException("loop", "while (true) {}", true);
         if (argc > 1) {
             if (argc != 2) { throw std::invalid_argument("Unexpected fixture arguments"); }
-            EngineEvaluation().ExpectReadOnlyBridge(argv[1]);
+            helen::sandbox::ScriptCapabilityClient client(argv[1]);
+            EngineEvaluation().ExpectReadOnlyBridge(client);
         }
         return 0;
+    } catch (const helen::sandbox::SourceEnvelopeError& error) {
+        std::fprintf(stderr, "SOURCE_REJECTED: %s\n", error.what());
+        return 45;
+    } catch (const std::system_error& error) {
+        std::fprintf(stderr, "NATIVE_SOURCE_FAILURE: %s\n", error.what());
+        return 1000 + error.code().value();
     } catch (const std::exception& error) {
         std::fprintf(stderr, "ENGINE_EVALUATION_FAILURE: %s\n", error.what());
         return 1;
