@@ -13,19 +13,24 @@ public static class DiscoveryCommand {
         try {
             bool inspect = arguments.Length == 2 && arguments[0] == "inspect";
             bool readRva = arguments.Length == 4 && arguments[0] == "read-rva";
-            if (!inspect && !readRva) { throw new ArgumentException("Usage: inspect <file> | read-rva <file> <hex-rva> <decimal-length>"); }
-            uint rva = 0;
-            int length = 0;
-            if (readRva) {
+            bool findBytes = arguments.Length == 4 && arguments[0] == "find-bytes";
+            if (inspect) {
+                PeImageSnapshot snapshot = PeImageSnapshot.Read(arguments[1]);
+                output.WriteLine(JsonSerializer.Serialize(snapshot.Inspection, JsonOptions));
+            } else if (readRva) {
                 string hex = arguments[2].StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? arguments[2][2..] : arguments[2];
-                if (!uint.TryParse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out rva) ||
-                    !int.TryParse(arguments[3], NumberStyles.None, CultureInfo.InvariantCulture, out length) || length < 1 || length > 256) {
-                    throw new ArgumentException("RVA must be unsigned hexadecimal and length must be decimal 1 through 256.");
-                }
+                if (!uint.TryParse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint rva)) { throw new ArgumentException("RVA must be unsigned hexadecimal."); }
+                int length = ParseBoundedDecimal(arguments[3], 256);
+                PeImageSnapshot snapshot = PeImageSnapshot.Read(arguments[1]);
+                output.WriteLine(JsonSerializer.Serialize(snapshot.ReadRva(rva, length), JsonOptions));
+            } else if (findBytes) {
+                byte[] pattern = ParsePattern(arguments[2]);
+                int maximum = ParseBoundedDecimal(arguments[3], 128);
+                PeImageSnapshot snapshot = PeImageSnapshot.Read(arguments[1]);
+                output.WriteLine(JsonSerializer.Serialize(snapshot.FindBytes(pattern, maximum), JsonOptions));
+            } else {
+                throw new ArgumentException("Usage: inspect <file> | read-rva <file> <hex-rva> <decimal-length> | find-bytes <file> <hex-pattern> <decimal-max-results>");
             }
-            PeImageSnapshot snapshot = PeImageSnapshot.Read(arguments[1]);
-            if (inspect) { output.WriteLine(JsonSerializer.Serialize(snapshot.Inspection, JsonOptions)); }
-            else { output.WriteLine(JsonSerializer.Serialize(snapshot.ReadRva(rva, length), JsonOptions)); }
             return 0;
         } catch (ArgumentException error) {
             WriteError(errors, "invalid-request", error.Message);
@@ -34,6 +39,21 @@ public static class DiscoveryCommand {
             WriteError(errors, "inspection-failed", error.Message);
             return 1;
         }
+    }
+
+    /** @brief Parses a mandatory positive decimal budget without whitespace, signs or implicit defaults. */
+    private static int ParseBoundedDecimal(string text, int maximum) {
+        if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int value) || value < 1 || value > maximum) {
+            throw new ArgumentException($"Decimal budget must be 1 through {maximum}.");
+        }
+        return value;
+    }
+
+    /** @brief Accepts only contiguous complete hex bytes within the search budget, never wildcards or encodings. */
+    private static byte[] ParsePattern(string text) {
+        if (text.Length < 2 || text.Length > 128 || text.Length % 2 != 0) { throw new ArgumentException("Hex pattern must contain 1 through 64 complete bytes."); }
+        try { return Convert.FromHexString(text); }
+        catch (FormatException error) { throw new ArgumentException("Pattern contains non-hexadecimal characters.", error); }
     }
 
     /** @brief Emits the sole failure envelope on stderr; stdout remains free of partial results. */

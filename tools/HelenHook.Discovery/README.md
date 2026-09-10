@@ -14,6 +14,8 @@ $report = & tools/HelenHook.Discovery/Invoke-Discovery.ps1 -Arguments @('inspect
 $image = $report | ConvertFrom-Json
 
 & tools/HelenHook.Discovery/Invoke-Discovery.ps1 -Arguments @('read-rva', 'C:\path\Game.exe', '0x1000', '16')
+
+& tools/HelenHook.Discovery/Invoke-Discovery.ps1 -Arguments @('find-bytes', 'C:\path\Game.exe', '558bec', '32')
 ```
 
 For direct automation after building:
@@ -21,6 +23,7 @@ For direct automation after building:
 ```text
 dotnet output/discovery-cli/bin/HelenHook.Discovery/release/HelenHook.Discovery.dll inspect <file>
 dotnet output/discovery-cli/bin/HelenHook.Discovery/release/HelenHook.Discovery.dll read-rva <file> <hex-rva> <decimal-length>
+dotnet output/discovery-cli/bin/HelenHook.Discovery/release/HelenHook.Discovery.dll find-bytes <file> <hex-pattern> <decimal-max-results>
 ```
 
 Success is one JSON record on stdout, exit 0. Invalid commands use exit 2;
@@ -32,6 +35,14 @@ The PowerShell wrapper additionally throws on nonzero exit.
 section layout. `read-rva` reports 1..256 expected disk bytes or an explicit
 `zero-fill` result with null file offset/bytes. Mixed disk/zero-fill ranges,
 section boundaries, gaps and out-of-image ranges are refused.
+
+`find-bytes` searches an exact 1..64-byte hex pattern within file-backed
+sections, including overlapping matches. It excludes headers, overlays and
+cross-section patterns. Set an explicit result limit from 1 through 128. If
+there are more matches, the command fails instead of returning a misleading
+partial list. Results say `none`, `unique-candidate` or `ambiguous`; even a
+unique candidate is not a validated binding. No wildcards or text encodings
+are inferred.
 
 The file snapshot is limited to 256 MiB and opened with write/delete sharing
 denied. Its hash and observations use the same owned bytes. This is evidence
@@ -54,6 +65,6 @@ The fixtures cover both architectures, ownership, identity, header/section RVA
 mapping, zero-fill, invalid lengths/ranges, every truncation of the synthetic
 images, malformed header sizes and overlapping virtual/raw extents.
 
-String/pattern searches, disassembly, live process reads, binding generation,
+String decoding, wildcard searches, disassembly, live process reads, binding generation,
 approval and runtime resolution are separate work. Output is never automatically
 published into a pack.

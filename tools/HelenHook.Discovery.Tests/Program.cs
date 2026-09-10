@@ -45,6 +45,29 @@ internal static class Program {
                 byte[] smallHeaders = FixtureImageBuilder.Create(x64);
                 FixtureImageBuilder.Write32(smallHeaders, 0xD4, 64);
                 Reject(smallHeaders);
+                byte[] searchBytes = FixtureImageBuilder.Create(x64);
+                PeImageSnapshot search = PeImageSnapshot.Parse(searchBytes);
+                Require(search.FindBytes(new byte[] { 0x2A }, 4).Status == "unique-candidate", "unique byte search");
+                searchBytes[0x400] = 0x2A;
+                PatternSearchReport repeated = PeImageSnapshot.Parse(searchBytes).FindBytes(new byte[] { 0x2A }, 4);
+                Require(repeated.Status == "ambiguous" && repeated.CandidateCount == 2 && repeated.Candidates[1].Rva == 0x3000, "multiple sections");
+                Require(search.FindBytes(new byte[] { 0xFE, 0xFF }, 4).Status == "none", "missing pattern");
+                searchBytes[0x210] = 0xAB; searchBytes[0x211] = 0xAB; searchBytes[0x212] = 0xAB;
+                PatternSearchReport overlapping = PeImageSnapshot.Parse(searchBytes).FindBytes(new byte[] { 0xAB, 0xAB }, 4);
+                Require(overlapping.CandidateCount == 2 && overlapping.Candidates[0].Rva == 0x1010 && overlapping.Candidates[1].Rva == 0x1011, "overlapping matches");
+                RejectSearch(search, Array.Empty<byte>(), 4);
+                RejectSearch(search, new byte[65], 4);
+                RejectSearch(search, new byte[] { 0 }, 2);
+                RejectSearch(search, new byte[] { 0x2A }, 0);
+                RejectSearch(search, new byte[] { 0x2A }, 129);
+                byte[] excluded = new byte[1540];
+                FixtureImageBuilder.Create(x64).CopyTo(excluded, 0);
+                excluded[0x60] = 0xFE; excluded[0x61] = 0xED;
+                excluded[1536] = 0xFE; excluded[1537] = 0xED;
+                excluded[0x3FF] = 0xAA; excluded[0x400] = 0xBB;
+                PeImageSnapshot excludedImage = PeImageSnapshot.Parse(excluded);
+                Require(excludedImage.FindBytes(new byte[] { 0xFE, 0xED }, 4).CandidateCount == 0, "headers and overlay excluded");
+                Require(excludedImage.FindBytes(new byte[] { 0xAA, 0xBB }, 4).CandidateCount == 0, "cross-section pattern excluded");
             }
             using StringWriter output = new();
             using StringWriter errors = new();
@@ -72,6 +95,16 @@ internal static class Program {
         Require(observation.RootElement.GetProperty("expectedBytes").GetString() == "4d5a", "CLI header bytes");
         output.GetStringBuilder().Clear();
         Require(DiscoveryCommand.Run(new[] { "read-rva", path, "ffffffff", "256" }, output, errors) != 0 && output.ToString().Length == 0, "CLI invalid RVA");
+        output.GetStringBuilder().Clear();
+        errors.GetStringBuilder().Clear();
+        PeImageSnapshot image = PeImageSnapshot.Read(path);
+        uint firstRva = image.Inspection.Sections[0].Rva;
+        string pattern = image.ReadRva(firstRva, 64).ExpectedBytes ?? throw new InvalidOperationException("Expected generated code section");
+        Require(DiscoveryCommand.Run(new[] { "find-bytes", path, pattern, "128" }, output, errors) == 0, "CLI byte search");
+        using System.Text.Json.JsonDocument matches = System.Text.Json.JsonDocument.Parse(output.ToString());
+        Require(matches.RootElement.GetProperty("candidateCount").GetInt32() >= 1, "CLI search evidence");
+        output.GetStringBuilder().Clear();
+        Require(DiscoveryCommand.Run(new[] { "find-bytes", path, "zz", "128" }, output, errors) == 2 && output.ToString().Length == 0, "CLI malformed pattern");
     }
 
     /** @brief Requires a malformed image to fail explicitly rather than return a partial inspection. */
@@ -86,6 +119,13 @@ internal static class Program {
         try { image.ReadRva(rva, length); }
         catch (InvalidDataException) { return; }
         throw new InvalidOperationException("Invalid RVA range was accepted");
+    }
+
+    /** @brief Ensures search limits fail explicitly rather than emitting incomplete candidate evidence. */
+    private static void RejectSearch(PeImageSnapshot image, byte[] pattern, int maximum) {
+        try { image.FindBytes(pattern, maximum); }
+        catch (InvalidDataException) { return; }
+        throw new InvalidOperationException("Invalid or over-budget search was accepted");
     }
 
     /** @brief Raises a named regression failure while preserving the original assertion context. */

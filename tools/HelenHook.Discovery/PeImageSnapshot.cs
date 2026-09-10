@@ -57,6 +57,30 @@ public sealed class PeImageSnapshot {
         throw new InvalidDataException("RVA range is not backed by headers or a section.");
     }
 
+    /** @brief Searches exact bytes in section-backed disk data, including overlapping matches but never partial result lists. */
+    public PatternSearchReport FindBytes(ReadOnlySpan<byte> pattern, int maximumCandidates) {
+        if (pattern.Length < 1 || pattern.Length > 64 || maximumCandidates < 1 || maximumCandidates > 128) {
+            throw new InvalidDataException("Patterns require 1 through 64 bytes and a candidate limit of 1 through 128.");
+        }
+        List<RvaObservation> candidates = new();
+        foreach (SectionInfo section in Inspection.Sections) {
+            if (section.RawSize == 0) { continue; }
+            ReadOnlySpan<byte> data = Bytes.AsSpan(checked((int)section.RawOffset), checked((int)section.RawSize));
+            int cursor = 0;
+            while (cursor <= data.Length - pattern.Length) {
+                int relative = data[cursor..].IndexOf(pattern);
+                if (relative < 0) { break; }
+                int offset = cursor + relative;
+                if (candidates.Count == maximumCandidates) { throw new InvalidDataException("Candidate limit exceeded; narrow the byte pattern. No partial results returned."); }
+                candidates.Add(ReadRva(checked(section.Rva + (uint)offset), pattern.Length));
+                cursor = offset + 1;
+            }
+        }
+        return new PatternSearchReport {
+            Sha256 = Inspection.Sha256, Pattern = Convert.ToHexString(pattern).ToLowerInvariant(), Candidates = candidates.AsReadOnly()
+        };
+    }
+
     /** @brief Produces a read-only observation without inventing bytes for uninitialized virtual storage. */
     private RvaObservation Observe(uint rva, int length, long? offset) {
         return new RvaObservation {
