@@ -1,0 +1,12 @@
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations"><ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration></ItemGroup>
+  <ItemGroup Label="ProjectConfigurations"><ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration></ItemGroup>
+  <PropertyGroup Label="Globals"><ProjectGuid>{38F76BF5-57D3-4442-A840-9FBF80D246CA}</ProjectGuid><WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration"><ConfigurationType>Application</ConfigurationType><PlatformToolset>v143</PlatformToolset></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" /><Import Project="ProofProject.props" />
+  <ItemGroup><ClCompile Include="WorkerMain.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="..\..\tests\HelenSandboxProof.Tests\NativeHostileProbe.cpp" /><ClCompile Include="..\..\tests\HelenSandboxProof.Tests\NativeSocketProbe.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="WorkerBridgeClient.cpp" /><ClCompile Include="PipeIo.cpp" /><ClCompile Include="PipeOperation.cpp" /><ClCompile Include="PipeCompletion.cpp" /><ClCompile Include="PipeOperationQueue.cpp" /><ClCompile Include="BridgeCodec.cpp" /></ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

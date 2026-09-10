@@ -1,0 +1,15 @@
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations"><ProjectConfiguration Include="Release|Win32"><Configuration>Release</Configuration><Platform>Win32</Platform></ProjectConfiguration></ItemGroup>
+  <ItemGroup Label="ProjectConfigurations"><ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration></ItemGroup>
+  <PropertyGroup Label="Globals"><ProjectGuid>{08933952-548B-4C08-8F6B-47F11E717676}</ProjectGuid><WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration"><ConfigurationType>Application</ConfigurationType><PlatformToolset>v143</PlatformToolset></PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" /><Import Project="ProofProject.props" />
+  <ItemGroup><ClCompile Include="..\..\tests\HelenSandboxProof.Tests\LaunchTests.cpp" /><ClCompile Include="WorkerTokenPolicy.cpp" /><ClCompile Include="AppContainerProfile.cpp" /><ClCompile Include="WorkerProcess.cpp" /><ClCompile Include="RestrictedWorkerLauncher.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="LocalCapabilityPipe.cpp" /><ClCompile Include="WorkerCreation.cpp" /><ClCompile Include="FixtureJournal.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="..\..\tests\HelenSandboxProof.Tests\NativeHostileProbe.cpp" /><ClCompile Include="..\..\tests\HelenSandboxProof.Tests\NativeSocketProbe.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="WorkerSession.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="PipeIo.cpp" /><ClCompile Include="PipeOperation.cpp" /><ClCompile Include="PipeCompletion.cpp" /><ClCompile Include="PipeOperationQueue.cpp" /><ClCompile Include="BridgeCodec.cpp" /><ClCompile Include="ProofCapabilityService.cpp" /></ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ItemGroup><ClCompile Include="ScopedFileGrant.cpp" /><ClCompile Include="ProcessAttributes.cpp" /></ItemGroup>
+</Project>
