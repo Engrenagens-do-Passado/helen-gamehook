@@ -46,10 +46,19 @@ pass. The blocked Winsock case has not been relabeled as a denial or waived.
 The x86 worker still has its separately recorded loader limitation; supported
 proof execution explicitly selects the x64 worker.
 
-An earlier independent security review found issues subsequently corrected and
-tested. Those corrections and the newer engine/source/event boundary have not
-had a fresh independent review. Before expanding to real game capabilities,
-request approval for the separate review required by repository instructions.
+A user-approved fresh standalone Sol/high review examined snapshot `04e7902`.
+The [complete report](superpowers/reviews/2026-09-10-scripting-sol-high.md) found
+no substantiated critical sandbox escape but did not approve real game authority.
+Its findings include deadline enforcement, diagnostics, build approval/evidence
+provenance, effective mitigation/handle observations, long-lived resource limits,
+and the deliberately absent game binding/authorization contract. Upstream engine
+source and full binary build artifacts were outside that review snapshot.
+The [remediation plan](superpowers/plans/2026-09-10-scripting-review-remediation.md)
+tracks confirmed defects separately from deferred production prerequisites.
+The first remediation now shares the worker execution deadline with capability
+IPC and rejects late native results, with top-level/ready callback regressions
+and forced-cleanup verification. Stable native errors no longer expose raw
+exception messages to scripts; structured script diagnostics remain unfinished.
 Do not weaken isolation or silently activate the old backend to hide failures.
 
 ## Next implementation boundary

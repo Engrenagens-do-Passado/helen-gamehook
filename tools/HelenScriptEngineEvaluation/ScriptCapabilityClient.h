@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <chrono>
 
 namespace helen::sandbox {
 /** @brief Owns an authenticated source-delivery session and one read-only request; exposes no endpoint to JavaScript. */
@@ -24,8 +25,8 @@ public:
     ScriptCapabilityClient(const ScriptCapabilityClient&) = delete;
     /** @brief Returns the immutable source copy, whose lifetime is bounded by this session owner. */
     const std::string& GetSource() const noexcept;
-    /** @brief Performs exactly one bounded ReadSnapshot call, consuming authority before I/O. */
-    std::uint32_t ReadSnapshot();
+    /** @brief Consumes one request and shares the engine's absolute deadline across write, read and result acceptance. */
+    std::uint32_t ReadSnapshot(std::chrono::steady_clock::time_point deadline);
 private:
     /** @brief Validates a source-mode launch descriptor, opens only the local proof namespace, and verifies server PID. */
     static NativeHandle Connect(const std::wstring& argument);

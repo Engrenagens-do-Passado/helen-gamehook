@@ -10,6 +10,7 @@
 #include "ScriptCapabilityClient.h"
 #include "SourceEnvelopeError.h"
 #include "ReadyEventDispatcher.h"
+#include "ScriptInvocationContext.h"
 
 namespace {
 /** @brief Owns a bounded interpreter; external proof source is evaluated only through the LPAC-gated bridge path. */
@@ -78,7 +79,8 @@ public:
 
     /** @brief Exposes only a one-shot read of the existing proof capability, then tests its authority bounds. */
     void ExpectReadOnlyBridge(helen::sandbox::ScriptCapabilityClient& client) {
-        JS_SetRuntimeOpaque(Runtime.get(), &client);
+        helen::sandbox::ScriptInvocationContext invocation{client, Deadline};
+        JS_SetRuntimeOpaque(Runtime.get(), &invocation);
         helen::sandbox::ReadyEventDispatcher events(*Context);
         JSValue host = JS_NewObject(Context.get());
         if (JS_IsException(host)) { throw std::runtime_error("Host object allocation failed"); }
@@ -119,26 +121,61 @@ public:
         Require(passed, "ready-loop");
     }
 
+    /** @brief Reproduces a native callback returning after the interpreter's budget without another interrupt poll. */
+    void ExpectNativeDeadline(bool ready) {
+        helen::sandbox::ReadyEventDispatcher events(*Context);
+        JSValue global = JS_GetGlobalObject(Context.get());
+        JSValue host = JS_NewObject(Context.get());
+        if (JS_IsException(host)) { JS_FreeValue(Context.get(), global); throw std::runtime_error("Delay host allocation failed"); }
+        try { events.Attach(host); }
+        catch (...) { JS_FreeValue(Context.get(), host); JS_FreeValue(Context.get(), global); throw; }
+        const int hostDefined = JS_DefinePropertyValueStr(Context.get(), global, "helen", host, 0);
+        const int defined = JS_DefinePropertyValueStr(Context.get(), global, "proofDelay",
+            JS_NewCFunction(Context.get(), DelayedResult, "proofDelay", 0), 0);
+        JS_FreeValue(Context.get(), global);
+        if (defined < 0 || hostDefined < 0) { throw std::runtime_error("Delay fixture publication failed"); }
+        JSValue value = Evaluate(ready ? "helen.onReady(() => proofDelay());" : "proofDelay();", 10, ready ? &events : nullptr);
+        const bool exception = JS_IsException(value);
+        JS_FreeValue(Context.get(), value);
+        if (exception) { JS_FreeValue(Context.get(), JS_GetException(Context.get())); }
+        Require(exception && Interrupted, ready ? "ready-native-deadline" : "native-deadline");
+    }
+
 private:
+    /** @brief Fixed trusted test callback only; never published to supplied scripts or given a user-selected delay. */
+    static JSValue DelayedResult(JSContext* context, JSValueConst, int, JSValueConst*) {
+        Sleep(30);
+        return JS_NewInt32(context, 42);
+    }
+
     /** @brief Runs initialization and optional ready dispatch under one deadline; caller owns the returned value. */
     JSValue Evaluate(const char* source, int milliseconds = 100, helen::sandbox::ReadyEventDispatcher* events = nullptr) {
         Deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(milliseconds);
         Interrupted = false;
-        JSValue initial = JS_Eval(Context.get(), source, std::strlen(source), "fixture.js", JS_EVAL_TYPE_GLOBAL);
+        JSValue initial = ValidateDeadline(JS_Eval(Context.get(), source, std::strlen(source), "fixture.js", JS_EVAL_TYPE_GLOBAL));
         if (events == nullptr) { return initial; }
         JSValue result = events->Complete(initial);
         JS_FreeValue(Context.get(), initial);
-        return result;
+        return ValidateDeadline(result);
+    }
+
+    /** @brief Consumes an owned result and refuses late success even when native work bypassed interrupt polling. */
+    JSValue ValidateDeadline(JSValue value) {
+        if (std::chrono::steady_clock::now() < Deadline) { return value; }
+        Interrupted = true;
+        if (JS_IsException(value)) { JS_FreeValue(Context.get(), JS_GetException(Context.get())); }
+        JS_FreeValue(Context.get(), value);
+        return JS_ThrowInternalError(Context.get(), "Execution deadline expired");
     }
 
     /** @brief Worker-thread-only callback; rejects script parameters and repeats before authenticated bounded IPC. */
     static JSValue ReadSnapshot(JSContext* context, JSValueConst, int argc, JSValueConst*) {
         if (argc != 0) { return JS_ThrowTypeError(context, "readSnapshot accepts no arguments"); }
-        helen::sandbox::ScriptCapabilityClient& client = *static_cast<helen::sandbox::ScriptCapabilityClient*>(JS_GetRuntimeOpaque(JS_GetRuntime(context)));
+        helen::sandbox::ScriptInvocationContext& invocation = *static_cast<helen::sandbox::ScriptInvocationContext*>(JS_GetRuntimeOpaque(JS_GetRuntime(context)));
         try {
-            return JS_NewUint32(context, client.ReadSnapshot());
-        } catch (const std::exception& error) {
-            return JS_ThrowInternalError(context, "%s", error.what());
+            return JS_NewUint32(context, invocation.Client.ReadSnapshot(invocation.Deadline));
+        } catch (const std::exception&) {
+            return JS_ThrowInternalError(context, "Capability request failed");
         } catch (...) {
             return JS_ThrowInternalError(context, "Native bridge failed");
         }
@@ -171,6 +208,8 @@ int wmain(int argc, wchar_t** argv) {
         EngineEvaluation().ExpectException("stack", "function recurse(){return recurse()+1;} recurse();", false);
         EngineEvaluation().ExpectException("loop", "while (true) {}", true);
         EngineEvaluation().ExpectReadyInterruption();
+        EngineEvaluation().ExpectNativeDeadline(false);
+        EngineEvaluation().ExpectNativeDeadline(true);
         if (argc > 1) {
             if (argc != 2) { throw std::invalid_argument("Unexpected fixture arguments"); }
             helen::sandbox::ScriptCapabilityClient client(argv[1]);

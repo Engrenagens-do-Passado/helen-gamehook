@@ -3,6 +3,7 @@
 #include "PipeIo.h"
 #include "BridgeCodec.h"
 #include "WorkerTokenPolicy.h"
+#include "OperationDeadline.h"
 #include <stdexcept>
 #include <system_error>
 
@@ -43,17 +44,19 @@ ScriptCapabilityClient::ScriptCapabilityClient(const std::wstring& argument) : P
 
 const std::string& ScriptCapabilityClient::GetSource() const noexcept { return Source; }
 
-std::uint32_t ScriptCapabilityClient::ReadSnapshot() {
+std::uint32_t ScriptCapabilityClient::ReadSnapshot(std::chrono::steady_clock::time_point deadline) {
     if (Consumed) { throw std::invalid_argument("Snapshot request budget exhausted"); }
     Consumed = true;
+    OperationDeadline::Require(deadline);
     const BridgeMessage request{1, BridgeOperation::ReadSnapshot, 1, Session, 0};
-    PipeIo::Write(Pipe.Get(), BridgeCodec::Encode(request));
+    PipeIo::Write(Pipe.Get(), BridgeCodec::Encode(request), deadline);
     std::array<std::byte, BridgeCodec::WireSize> bytes{};
-    PipeIo::Read(Pipe.Get(), bytes);
+    PipeIo::Read(Pipe.Get(), bytes, deadline);
     const BridgeMessage reply = BridgeCodec::Decode(bytes);
     if (reply.Operation != BridgeOperation::Snapshot || reply.RequestId != request.RequestId || reply.SessionId != Session) {
         throw std::invalid_argument("Unexpected source-session capability response");
     }
+    OperationDeadline::Require(deadline);
     return reply.Value;
 }
 }

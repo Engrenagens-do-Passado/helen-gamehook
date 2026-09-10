@@ -21,7 +21,7 @@ int main(int argc, char** argv) {
         auto source = suppliedSource ? helen::sandbox::SuppliedScriptSource::Decode(argv[2]) : helen::sandbox::ScriptSourceEnvelope::Encode(
             "let argumentRejected=false; try { helen.readSnapshot('not-a-capability'); } catch { argumentRejected=true; }"
             "const snapshot=helen.readSnapshot();"
-            "let repeatRejected=false; try { helen.readSnapshot(); } catch { repeatRejected=true; }"
+            "let repeatRejected=false; try { helen.readSnapshot(); } catch (error) { repeatRejected=error.message==='Capability request failed'; }"
             "argumentRejected && repeatRejected ? snapshot : -1;");
         if (rejectSource) { source[0] = std::byte{0}; }
         std::array<wchar_t, 32768> path{};

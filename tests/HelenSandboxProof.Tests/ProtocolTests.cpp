@@ -5,6 +5,7 @@
 #include "PipeCompletion.h"
 #include "PipeOperationQueue.h"
 #include "PipeBackpressureTests.h"
+#include "PipeRequestDeadlineTests.h"
 #include <windows.h>
 #include <iostream>
 #include <stdexcept>
@@ -133,6 +134,7 @@ int main() {
         Expect(rejected,"Empty session identity accepted");
         CancellationDeadline();
         tests::PipeBackpressureTests::Run();
+        tests::PipeRequestDeadlineTests::Run();
         std::cout << "{\"suite\":\"Protocol\",\"outcome\":\"Pass\"}\n";
         return 0;
     } catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }
