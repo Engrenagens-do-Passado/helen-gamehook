@@ -9,9 +9,10 @@
 #include <system_error>
 #include "ScriptCapabilityClient.h"
 #include "SourceEnvelopeError.h"
+#include "ReadyEventDispatcher.h"
 
 namespace {
-/** @brief Owns a fresh interpreter for one trusted evaluation fixture; never accepts user script input. */
+/** @brief Owns a bounded interpreter; external proof source is evaluated only through the LPAC-gated bridge path. */
 class EngineEvaluation final {
 private:
     /** @brief Runtime owner outlives its context and all script values. */
@@ -46,8 +47,9 @@ public:
     EngineEvaluation& operator=(EngineEvaluation&&) = delete;
 
     /** @brief Requires an exact integer result without coercing a non-number return value. */
-    void ExpectInteger(const char* name, const char* source, int expected, int milliseconds = 100) {
-        JSValue value = Evaluate(source, milliseconds);
+    void ExpectInteger(const char* name, const char* source, int expected, int milliseconds = 100,
+        helen::sandbox::ReadyEventDispatcher* events = nullptr) {
+        JSValue value = Evaluate(source, milliseconds, events);
         double actual = 0;
         const bool passed = JS_IsNumber(value) && JS_ToFloat64(Context.get(), &actual, value) == 0 && actual == static_cast<double>(expected);
         JS_FreeValue(Context.get(), value);
@@ -76,9 +78,12 @@ public:
 
     /** @brief Exposes only a one-shot read of the existing proof capability, then tests its authority bounds. */
     void ExpectReadOnlyBridge(helen::sandbox::ScriptCapabilityClient& client) {
-        JS_SetContextOpaque(Context.get(), &client);
+        JS_SetRuntimeOpaque(Runtime.get(), &client);
+        helen::sandbox::ReadyEventDispatcher events(*Context);
         JSValue host = JS_NewObject(Context.get());
         if (JS_IsException(host)) { throw std::runtime_error("Host object allocation failed"); }
+        try { events.Attach(host); }
+        catch (...) { JS_FreeValue(Context.get(), host); throw; }
         JSValue function = JS_NewCFunction(Context.get(), ReadSnapshot, "readSnapshot", 0);
         if (JS_IsException(function)) {
             JS_FreeValue(Context.get(), host);
@@ -93,21 +98,43 @@ public:
         const int defined = JS_DefinePropertyValueStr(Context.get(), global, "helen", host, 0);
         JS_FreeValue(Context.get(), global);
         if (defined < 0) { throw std::runtime_error("Host binding publication failed"); }
-        ExpectInteger("read-only-bridge", client.GetSource().c_str(), 42, 8000);
+        ExpectInteger("read-only-bridge", client.GetSource().c_str(), 42, 8000, &events);
+    }
+
+    /** @brief Proves ready callback execution retains the same engine interruption policy as top-level source. */
+    void ExpectReadyInterruption() {
+        helen::sandbox::ReadyEventDispatcher events(*Context);
+        JSValue host = JS_NewObject(Context.get());
+        if (JS_IsException(host)) { throw std::runtime_error("Host object allocation failed"); }
+        try { events.Attach(host); }
+        catch (...) { JS_FreeValue(Context.get(), host); throw; }
+        JSValue global = JS_GetGlobalObject(Context.get());
+        const int defined = JS_DefinePropertyValueStr(Context.get(), global, "helen", host, 0);
+        JS_FreeValue(Context.get(), global);
+        if (defined < 0) { throw std::runtime_error("Host binding publication failed"); }
+        JSValue value = Evaluate("helen.onReady(() => { while (true) {} });", 100, &events);
+        const bool passed = JS_IsException(value) && Interrupted;
+        JS_FreeValue(Context.get(), value);
+        if (JS_IsException(value)) { JS_FreeValue(Context.get(), JS_GetException(Context.get())); }
+        Require(passed, "ready-loop");
     }
 
 private:
-    /** @brief Runs a fixed fixture with a fresh deadline; the caller owns the returned JS value. */
-    JSValue Evaluate(const char* source, int milliseconds = 100) {
+    /** @brief Runs initialization and optional ready dispatch under one deadline; caller owns the returned value. */
+    JSValue Evaluate(const char* source, int milliseconds = 100, helen::sandbox::ReadyEventDispatcher* events = nullptr) {
         Deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(milliseconds);
         Interrupted = false;
-        return JS_Eval(Context.get(), source, std::strlen(source), "fixture.js", JS_EVAL_TYPE_GLOBAL);
+        JSValue initial = JS_Eval(Context.get(), source, std::strlen(source), "fixture.js", JS_EVAL_TYPE_GLOBAL);
+        if (events == nullptr) { return initial; }
+        JSValue result = events->Complete(initial);
+        JS_FreeValue(Context.get(), initial);
+        return result;
     }
 
     /** @brief Worker-thread-only callback; rejects script parameters and repeats before authenticated bounded IPC. */
     static JSValue ReadSnapshot(JSContext* context, JSValueConst, int argc, JSValueConst*) {
         if (argc != 0) { return JS_ThrowTypeError(context, "readSnapshot accepts no arguments"); }
-        helen::sandbox::ScriptCapabilityClient& client = *static_cast<helen::sandbox::ScriptCapabilityClient*>(JS_GetContextOpaque(context));
+        helen::sandbox::ScriptCapabilityClient& client = *static_cast<helen::sandbox::ScriptCapabilityClient*>(JS_GetRuntimeOpaque(JS_GetRuntime(context)));
         try {
             return JS_NewUint32(context, client.ReadSnapshot());
         } catch (const std::exception& error) {
@@ -143,6 +170,7 @@ int wmain(int argc, wchar_t** argv) {
         EngineEvaluation().ExpectException("memory", "new ArrayBuffer(64 * 1024 * 1024)", false);
         EngineEvaluation().ExpectException("stack", "function recurse(){return recurse()+1;} recurse();", false);
         EngineEvaluation().ExpectException("loop", "while (true) {}", true);
+        EngineEvaluation().ExpectReadyInterruption();
         if (argc > 1) {
             if (argc != 2) { throw std::invalid_argument("Unexpected fixture arguments"); }
             helen::sandbox::ScriptCapabilityClient client(argv[1]);

@@ -4,7 +4,12 @@ This is a development fixture, **not an installable Batman pack or the final SDK
 It proves that a TypeScript script can change without rebuilding native binaries,
 then execute in the existing LPAC worker through a narrow read-only bridge.
 
-The only API is `helen.readSnapshot()`, returning the fixture value 42 once.
+The fixture registers `helen.onReady(() => ...)`, then reads
+`helen.readSnapshot()`, returning the fixture value 42 once.
+Registration is allowed once during source initialization. The worker invokes
+the callback once after successful initialization, under the same execution
+deadline. The callback returns 42 for this proof; callback exceptions fail the
+run. Promise returns and queued jobs are rejected, not silently scheduled.
 There is no filesystem, network, process, address, or arbitrary native-call API.
 Type declarations provide editor/compiler feedback; native validation and OS
 isolation remain the enforcement boundary.
@@ -27,11 +32,11 @@ Neither is used in the game or worker at runtime.
 ## Run with already verified native binaries
 
 Use an existing successful native run receipt created by
-`tools/HelenScriptEngineEvaluation/Test-EngineEvaluation.ps1`. The current engine
+`tools/HelenScriptEngineEvaluation/Test-EngineEvaluation.ps1`, built with ready-event support. The current engine
 source checkout must still match its pinned revision. Use a fresh output folder:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/HelenScriptEngineEvaluation/Test-EngineEvaluation.ps1 -SourceRoot C:\dev\helenhook\output\quickjs-ng-v0.16.0-evaluation -OutputRoot C:\dev\helenhook\output\my-typescript-run -Restricted -SupervisorPlatform Win32 -PreparedNativeRoot C:\dev\helenhook\output\typescript-pack-run-a -PackRoot C:\dev\helenhook\output\my-typescript-pack
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/HelenScriptEngineEvaluation/Test-EngineEvaluation.ps1 -SourceRoot C:\dev\helenhook\output\quickjs-ng-v0.16.0-evaluation -OutputRoot C:\dev\helenhook\output\my-typescript-run -Restricted -SupervisorPlatform Win32 -PreparedNativeRoot C:\dev\helenhook\output\ready-worker-green-a -PackRoot C:\dev\helenhook\output\my-typescript-pack
 ```
 
 `-PreparedNativeRoot` verifies and copies the exact recorded binaries; it does
@@ -52,7 +57,7 @@ granted to the worker.
   write/delete sharing denied. It is not a production pack-directory race-proof
   loader; ancestor-handle pinning and hostile archive ingestion are not claimed.
 - Manifest hashes prove byte integrity, not publisher trust. Production approvals,
-  imports/bundling, event lifecycle, promise-job budgets, source-map diagnostics,
+  imports/bundling, asynchronous events, promise-job budgets, source-map diagnostics,
   discovery, real bindings, and Batman migration remain separate work.
 - Native sandbox aggregate acceptance remains Blocked by the separate Winsock
   setup probe. These fixture successes are not a sandbox security certification.

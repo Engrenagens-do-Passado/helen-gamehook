@@ -94,7 +94,7 @@ try {
     if (-not [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]@($stdout,$stderr),5000)) { throw 'Output capture deadline exceeded.' }
     [IO.File]::WriteAllText("$output\results.jsonl",$stdout.Result)
     [IO.File]::WriteAllText("$output\stderr.txt",$stderr.Result)
-    $expected=@('modern','ambient','source-location','memory','stack','loop')
+    $expected=@('modern','ambient','source-location','memory','stack','loop','ready-loop')
     if ($Restricted) { $expected=@('restricted-engine') }
     if ($SourceMode -eq 'Invalid') { $expected=@('source-rejection') }
     $lines=@($stdout.Result -split '\r?\n' | Where-Object { $_ })

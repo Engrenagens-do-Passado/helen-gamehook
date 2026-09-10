@@ -15,6 +15,6 @@ try {
 } finally { [void][HelenConsoleProcessPolicy]::SetErrorMode($previousErrorMode) }
 $text=$diagnostics -join "`n"
 [IO.File]::WriteAllText("$output\invalid-diagnostics.txt",$text)
-if ($exitCode -eq 0 -or $text -notmatch 'TS2554' -or $text -notmatch 'TS2304' -or $text -notmatch 'TS2591' -or $text -notmatch 'TS2540') { throw 'Invalid fixture did not produce the expected type diagnostics.' }
+if ($exitCode -eq 0 -or $text -notmatch 'TS2554' -or $text -notmatch 'TS2304' -or $text -notmatch 'TS2591' -or $text -notmatch 'TS2540' -or $text -notmatch 'TS2345' -or $text -notmatch 'TS2322') { throw 'Invalid fixture did not produce the expected type diagnostics.' }
 if (Test-Path -LiteralPath "$output\invalid\invalid-handler.js") { throw 'Compiler emitted a script after type errors.' }
 Write-Output '{"suite":"TypeScriptAuthoring","outcome":"Pass"}'
