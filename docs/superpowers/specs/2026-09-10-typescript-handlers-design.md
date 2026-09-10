@@ -1,7 +1,10 @@
 # TypeScript handlers and discovery tooling
 
 Date: 2026-09-10
-Status: proposed architecture for user review; implementation has not started.
+Status: architecture approved; standalone isolation, TypeScript/event and offline
+discovery implementations are committed. Production integration and Batman
+migration are not complete. See `../../scripting-status.md` for current evidence
+and remaining gates.
 Reference behavior: Batman V1 checkpoint `17a2215`.
 
 Security revision: the user approved an out-of-process restricted script host
