@@ -5,11 +5,13 @@ param([Parameter(Mandatory=$true)][string]$SourceRoot,
     [ValidateSet('Win32','x64')][string]$SupervisorPlatform='x64',
     [string]$BuildRoot,
     [string]$PackRoot,
-    [string]$PreparedNativeRoot)
+    [string]$PreparedNativeRoot,
+    [switch]$ExpectScriptFailure)
 $ErrorActionPreference='Stop'
 if ($SourceMode -eq 'Invalid' -and -not $Restricted) { throw 'Invalid-source fixture requires LPAC mode.' }
 if ($SupervisorPlatform -eq 'Win32' -and -not $Restricted) { throw 'Win32 supervisor requires LPAC mode.' }
 if ($PackRoot -and (-not $Restricted -or $SourceMode -ne 'Valid')) { throw 'Fixture packs require the valid LPAC source mode.' }
+if ($ExpectScriptFailure -and (-not $Restricted -or -not $PackRoot -or $SourceMode -ne 'Valid')) { throw 'Expected script failures require a supplied LPAC fixture pack.' }
 if ($PreparedNativeRoot -and (-not $Restricted -or $BuildRoot)) { throw 'Prepared native artifacts require LPAC mode and cannot be combined with a build cache.' }
 $savedPath=[Environment]::GetEnvironmentVariable('PATH','Process')
 [Environment]::SetEnvironmentVariable('PATH',$null,'Process')
@@ -98,10 +100,23 @@ try {
     if ($Restricted) { $expected=@('restricted-engine') }
     if ($SourceMode -eq 'Invalid') { $expected=@('source-rejection') }
     $lines=@($stdout.Result -split '\r?\n' | Where-Object { $_ })
-    if ($timedOut -or $process.ExitCode -ne 0 -or $stderr.Result -or $lines.Count -ne $expected.Count) { throw 'Engine evaluation failed; inspect results.jsonl and stderr.txt.' }
-    for ($index=0; $index -lt $expected.Count; $index++) {
-        $record=$lines[$index] | ConvertFrom-Json
-        if ($record.case -cne $expected[$index] -or $record.outcome -cne 'Pass') { throw 'Unexpected fixture result.' }
+    if ($ExpectScriptFailure) {
+        $errorLines=@($stderr.Result -split '\r?\n' | Where-Object { $_ })
+        if ($timedOut -or $process.ExitCode -ne 1 -or $lines.Count -ne 0 -or $errorLines.Count -ne 2) { throw 'Expected one diagnostic and independent nonzero script exit; inspect stderr.txt.' }
+        $workerRecord=$errorLines[0] | ConvertFrom-Json
+        if ($workerRecord.kind -cne 'worker-diagnostic' -or $workerRecord.trust -cne 'untrusted-worker-data' -or
+            $workerRecord.text -isnot [string] -or $workerRecord.text.Length -gt 3500 -or
+            $errorLines[1] -cne 'RESTRICTED_ENGINE_FAILURE: Restricted script failed: exit 1') { throw 'Missing authenticated terminal diagnostic or independent exit evidence.' }
+        $scriptDiagnostic=$workerRecord.text | ConvertFrom-Json
+        if ($scriptDiagnostic.schema -ne 1 -or $scriptDiagnostic.trust -cne 'untrusted-script-data' -or
+            $scriptDiagnostic.kind -cnotin @('script-error','script-result-error')) { throw 'Unexpected fixture diagnostic content.' }
+        $expected=@('script-failure')
+    } else {
+        if ($timedOut -or $process.ExitCode -ne 0 -or $stderr.Result -or $lines.Count -ne $expected.Count) { throw 'Engine evaluation failed; inspect results.jsonl and stderr.txt.' }
+        for ($index=0; $index -lt $expected.Count; $index++) {
+            $record=$lines[$index] | ConvertFrom-Json
+            if ($record.case -cne $expected[$index] -or $record.outcome -cne 'Pass') { throw 'Unexpected fixture result.' }
+        }
     }
     if ($Restricted -and ((Get-Acl -LiteralPath $worker).Sddl -cne $originalAcl -or (Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash -cne $originalHash)) { throw 'Native worker cleanup or image integrity failed.' }
 } catch { $failure=$_.ToString() }
@@ -134,6 +149,7 @@ $scope=if ($Restricted) { 'Trusted fixed engine fixtures in LPAC; not full sandb
 $report=[ordered]@{outcome='Pass';scope=$scope;revision=$revision;sha256=(Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash;os=[Environment]::OSVersion.Version.ToString();architecture='x64';cases=$expected}
 if ($Restricted) { $report.workerSha256=$originalHash; $report.supervisorArchitecture=$SupervisorPlatform }
 if ($pack) { $report.packSha256=$pack.Sha256; $report.nativeRebuilt=(-not [bool]$PreparedNativeRoot) }
+if ($ExpectScriptFailure) { $report.scriptDiagnostic=$scriptDiagnostic; $report.expectedScriptFailure=$true; $report.observedSupervisorExit=1 }
 $json=$report | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText("$output\report.json",$json)
 Write-Output $json

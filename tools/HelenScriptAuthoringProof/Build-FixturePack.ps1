@@ -1,4 +1,5 @@
-param([Parameter(Mandatory=$true)][string]$OutputRoot)
+param([Parameter(Mandatory=$true)][string]$OutputRoot,
+    [ValidateSet('Valid','InitializationFailure','ReadyFailure','AfterReadFailure','WrongResult','HostileFailure')][string]$Fixture='Valid')
 $ErrorActionPreference='Stop'
 $repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $output=[IO.Path]::GetFullPath($OutputRoot)
@@ -6,9 +7,10 @@ if (-not $output.StartsWith($repo+'\output\',[StringComparison]::OrdinalIgnoreCa
 $compiler=Join-Path $PSScriptRoot 'node_modules\typescript\lib\tsc.js'
 $package=Get-Content -LiteralPath "$PSScriptRoot\node_modules\typescript\package.json" -Raw | ConvertFrom-Json
 if ($package.version -cne '6.0.3') { throw 'The proof requires TypeScript 6.0.3; run the pinned local install.' }
+$project=if ($Fixture -ceq 'Valid') { "$PSScriptRoot\tsconfig.json" } else { "$PSScriptRoot\fixtures\$Fixture\tsconfig.json" }
 New-Item -ItemType Directory -Path $output | Out-Null
 & "$repo\games\HelenBatmanAA\scripts\Invoke-BatmanConsoleTool.ps1" -FilePath (Get-Command node.exe -ErrorAction Stop).Source -Arguments @(
-    $compiler,'--project',"$PSScriptRoot\tsconfig.json",'--outDir',$output,'--pretty','false')
+    $compiler,'--project',$project,'--outDir',$output,'--pretty','false')
 $entry=Join-Path $output 'handler.js'
 $emitted=@(Get-ChildItem -LiteralPath $output -File -Recurse)
 if ($emitted.Count -ne 1 -or $emitted[0].FullName -cne $entry) { throw 'The proof requires exactly one emitted handler.js file.' }

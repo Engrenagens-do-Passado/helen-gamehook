@@ -49,6 +49,36 @@ pointing to an existing evaluation CMake cache, or omit both to build from scrat
 The native supervisor accepts only bounded source bytes; no pack directory is
 granted to the worker.
 
+## Run the diagnostic demo
+
+From the repository root, with the pinned engine checkout and local TypeScript
+compiler already present:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/HelenScriptAuthoringProof/Show-Diagnostics.ps1
+```
+
+This builds the native proof once, then compiles and runs six TypeScript fixtures
+under LPAC using the same native binaries: a successful snapshot read, failures
+during initialization and ready dispatch, failure after reading snapshot 42,
+an invalid return value, and hostile error text attempting to forge a log entry.
+The intentionally failing scripts must exit unsuccessfully for the demo to pass.
+
+To reuse this machine's verified Win32-supervisor demo binaries without a native
+rebuild:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/HelenScriptAuthoringProof/Show-Diagnostics.ps1 -SupervisorPlatform Win32 -PreparedNativeRoot output/delivery-demo-win32-a/runs/Valid
+```
+
+Each run writes evidence into a new `output/diagnostic-demo-*` directory. The
+supervisor receives a bounded terminal report through its authenticated pipe;
+the worker still has no console handles or filesystem access for logging. Error
+text remains untrusted and is escaped when displayed. Source locations refer to
+compiled `handler.js`, not TypeScript source maps. Edit the demonstration handlers
+in `fixtures/` and rerun to compile changed TypeScript without changing the native
+API. Prepared receipts prove local byte consistency, not publisher approval.
+
 ## Limits
 
 - This proof accepts only explicitly selected generated packs beneath repository

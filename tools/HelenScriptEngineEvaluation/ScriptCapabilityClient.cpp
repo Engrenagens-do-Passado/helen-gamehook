@@ -4,6 +4,7 @@
 #include "BridgeCodec.h"
 #include "WorkerTokenPolicy.h"
 #include "OperationDeadline.h"
+#include "ScriptCompletionCodec.h"
 #include <stdexcept>
 #include <system_error>
 
@@ -45,7 +46,7 @@ ScriptCapabilityClient::ScriptCapabilityClient(const std::wstring& argument) : P
 const std::string& ScriptCapabilityClient::GetSource() const noexcept { return Source; }
 
 std::uint32_t ScriptCapabilityClient::ReadSnapshot(std::chrono::steady_clock::time_point deadline) {
-    if (Consumed) { throw std::invalid_argument("Snapshot request budget exhausted"); }
+    if (Consumed || Completed) { throw std::invalid_argument("Snapshot request budget exhausted or session completed"); }
     Consumed = true;
     OperationDeadline::Require(deadline);
     const BridgeMessage request{1, BridgeOperation::ReadSnapshot, 1, Session, 0};
@@ -58,5 +59,19 @@ std::uint32_t ScriptCapabilityClient::ReadSnapshot(std::chrono::steady_clock::ti
     }
     OperationDeadline::Require(deadline);
     return reply.Value;
+}
+
+void ScriptCapabilityClient::Complete(std::string_view diagnostic) {
+    if (Completed) { throw std::invalid_argument("Source session already completed"); }
+    Completed = true;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(2500);
+    const auto header = ScriptCompletionCodec::Header(Session, diagnostic.size());
+    if (diagnostic.empty()) {
+        PipeIo::Write(Pipe.Get(), header, deadline);
+    } else {
+        const auto payload = ScriptCompletionCodec::Payload(diagnostic);
+        PipeIo::Write(Pipe.Get(), header, deadline);
+        PipeIo::Write(Pipe.Get(), payload, deadline);
+    }
 }
 }

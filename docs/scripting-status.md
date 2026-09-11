@@ -60,8 +60,12 @@ IPC and rejects late native results, with top-level/ready callback regressions
 and forced-cleanup verification. Stable native errors no longer expose raw
 exception messages to scripts. [Bounded diagnostic capture](script-diagnostic-capture.md)
 now preserves messages/source stacks and lifecycle phases without evaluating
-hostile error getters. Authenticated delivery from the console-less LPAC worker
-to the supervisor remains unfinished; capture alone does not close that finding.
+hostile error getters. A bounded, session-validated terminal protocol delivers
+them from the console-less LPAC worker to the supervisor, with independent exit
+checks. The [TypeScript demo](../tools/HelenScriptAuthoringProof/README.md#run-the-diagnostic-demo)
+shows success, pre/post-read failures, ready errors, invalid results and escaped
+hostile text using unchanged native binaries. Production diagnostic identity and
+source maps remain unfinished; this is still a fixture API, not game authority.
 Do not weaken isolation or silently activate the old backend to hide failures.
 
 ## Next implementation boundary

@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.json",
+  "files": ["../../helen-proof.d.ts", "handler.ts"]
+}

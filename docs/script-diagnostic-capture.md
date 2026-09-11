@@ -1,8 +1,9 @@
 # Script diagnostic capture checkpoint
 
-Implemented 2026-09-10 in the isolated engine evaluation proof, not the shipping
-Batman runtime. This is the capture layer of review finding 3, **not completed
-worker-to-supervisor diagnostic delivery**.
+Implemented initially on 2026-09-10 in the isolated engine evaluation proof, not
+the shipping Batman runtime. The follow-up terminal-report implementation now
+delivers these records to the supervisor; see the demonstration below. Production
+diagnostic identity/source maps and the wider review gates remain separate work.
 
 ## Contract
 
@@ -40,21 +41,67 @@ can supply misleading stack text; capture does not treat it as authoritative.
 ## Current integration and remaining work
 
 The evaluation path captures errors from both initialization and ready completion.
-Its standalone console failure path prints the escaped record. LPAC workers have
-no inherited console handles, intentionally, so that print is **not** a diagnostic
-transport. The worker can capture the record but cannot yet deliver it back to
-the supervisor. No console inheritance, file access or sandbox capability was
-added to work around that boundary.
+Its standalone console failure path prints the escaped record. LPAC workers still
+have no inherited console handles. Source-mode workers now send one terminal
+header and, for failures, a fixed-size diagnostic envelope on the authenticated
+pipe. The host accepts completion before or after the single snapshot request;
+success without the observed snapshot is rejected. Session mismatch, malformed
+framing, controls and nonzero padding fail closed. Ordinary native proof sessions
+keep their original protocol.
 
-Next, the source-session protocol needs a bounded terminal result/error message,
-usable both before and after its one-shot snapshot request. The supervisor must
-validate framing/session/lifecycle, retain independent timeout/exit evidence, and
-log attacker-controlled diagnostic text without interpreting it as a command or
-success authority. This also needs explicit execution versus diagnostic-delivery
-budgets; do not reset an expired capability deadline to send another capability.
-Timeout, process death and malformed source need host-owned failure records even
-when the worker cannot report. Production pack identity/source-map integration
-also remains open; current engine fixtures still use `fixture.js`.
+The host wraps received text as a JSON string under `worker-diagnostic` and
+`untrusted-worker-data`, never parsing it as a capability or trusting it as an exit
+status. It separately waits for the process and rejects contradictory success or
+failure. The demonstration harness parses the inner fixture record only to
+verify/display expected test data; it cannot grant worker authority.
+
+Terminal sending closes client capability access before any I/O and has one
+2500 ms transport-only deadline across header and payload. It does not renew the
+script's capability deadline. Existing host per-I/O and outer process deadlines
+remain: a slow/dead worker may produce a host-owned timeout/exit error rather than
+a delivered script stack. The nonreporting-worker regression verifies this case.
+No retries or diagnostic fallback silently manufacture worker evidence.
+
+Production pack identity/source-map integration remains open. Supplied handlers
+now use `handler.js`; trusted engine test literals still use `fixture.js`.
+
+## Visible delivery demo
+
+Run `tools/HelenScriptAuthoringProof/Show-Diagnostics.ps1` as documented in the
+[authoring guide](../tools/HelenScriptAuthoringProof/README.md#run-the-diagnostic-demo).
+It builds six TypeScript packs and executes them against unchanged native
+binaries in LPAC. Observed examples:
+
+```text
+SUCCESS: TypeScript ready handler read snapshot 42 inside LPAC.
+ready-completion: This is a TypeScript error from inside the LPAC worker
+    at <anonymous> (handler.js:4:15)
+ready-completion: Snapshot was 42; the following TypeScript operation failed
+    at <anonymous> (handler.js:5:37)
+```
+
+The real demo prints errors with JSON escaping so control characters in script
+text cannot operate the user's terminal. The readable excerpts above are from
+fixed trusted test fixtures, not a raw rendering policy for arbitrary errors.
+
+Delivery evidence:
+
+- `output/delivery-demo-a/demo.json` and `output/delivery-demo-win32-a/demo.json`:
+  six verified cases each with x64 and Win32 supervisors respectively, using x64
+  LPAC workers. Each script change retained identical supervisor/worker hashes.
+- `output/delivery-refusals-a`: success without a snapshot and an infinite-loop
+  worker are rejected with native host errors; negative run receipts remain Fail
+  and their exact cleanup receipts report recovered.
+- `output/delivery-invalid-final-a` and `output/delivery-legacy-final-a`:
+  malformed source rejection and the original one-shot fixture pass.
+- `output/delivery-engine-final-a`: all eleven engine cases pass.
+- `output/delivery-unit-final-a`: capture/terminal codec output parses as JSON;
+  hostile text cannot add an `outcome` field to the outer host record. Ready and
+  source-envelope suites also pass; TypeScript authoring passes in
+  `output/delivery-authoring-final-a`.
+- `output/delivery-native-final-a/summary.json`: Protocol, Launch, Bridge and
+  twelve native denial cases pass. Aggregate remains Blocked for WSAStartup
+  10107; this demo does not waive that separate acceptance gap.
 
 ## Verification
 

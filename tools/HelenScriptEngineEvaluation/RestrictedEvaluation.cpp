@@ -10,6 +10,7 @@
 #include "LocalCapabilityPipe.h"
 #include "ScriptSourceEnvelope.h"
 #include "SuppliedScriptSource.h"
+#include "ScriptCompletionCodec.h"
 
 /** @brief Runs only the adjacent fixed-script fixture under the existing validated LPAC launcher. */
 int main(int argc, char** argv) {
@@ -36,7 +37,8 @@ int main(int argc, char** argv) {
                 L"source|" + std::to_wstring(GetCurrentProcessId()) + L"|" + pipe.GetName());
             worker.Resume();
             bool sourceClosed = false;
-            try { pipe.ServeSource(worker, profile.GetSid(), source); }
+            std::string diagnostic;
+            try { diagnostic = pipe.ServeSource(worker, profile.GetSid(), source); }
             catch (const std::system_error& error) {
                 const int code = error.code().value();
                 if (!rejectSource || (code != ERROR_BROKEN_PIPE && code != ERROR_PIPE_NOT_CONNECTED && code != ERROR_NO_DATA)) {
@@ -46,9 +48,13 @@ int main(int argc, char** argv) {
                 }
                 sourceClosed = true;
             }
+            if (!diagnostic.empty()) { std::fprintf(stderr, "%s\n", helen::sandbox::ScriptCompletionCodec::LogRecord(diagnostic).c_str()); }
             const DWORD result = worker.Wait(10000);
             if (rejectSource) {
                 if (!sourceClosed || result != 45) { throw std::runtime_error("Malformed source did not fail before capability dispatch"); }
+            } else if (!diagnostic.empty()) {
+                if (result == 0) { throw std::runtime_error("Worker failure report disagrees with zero exit"); }
+                throw std::runtime_error("Restricted script failed: exit " + std::to_string(result));
             } else if (result != 0) { throw std::runtime_error("Restricted engine fixtures failed: exit " + std::to_string(result)); }
         }
         launcher.Close();

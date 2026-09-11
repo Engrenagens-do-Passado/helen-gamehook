@@ -108,7 +108,22 @@ public:
         const int defined = JS_DefinePropertyValueStr(Context.get(), global, "helen", host, 0);
         JS_FreeValue(Context.get(), global);
         if (defined < 0) { throw std::runtime_error("Host binding publication failed"); }
-        ExpectInteger("read-only-bridge", client.GetSource().c_str(), 42, 8000, &events);
+        JSValue result = Evaluate(client.GetSource().c_str(), 8000, &events, "handler.js");
+        double number = 0;
+        const bool passed = JS_IsNumber(result) && JS_ToFloat64(Context.get(), &number, result) == 0 && number == 42.0;
+        const bool exception = JS_IsException(result);
+        JS_FreeValue(Context.get(), result);
+        if (exception) { JS_FreeValue(Context.get(), JS_GetException(Context.get())); }
+        if (passed) {
+            client.Complete({});
+        } else if (LastDiagnostic.has_value()) {
+            client.Complete(*LastDiagnostic);
+        } else if (exception) {
+            throw std::logic_error("Script exception did not produce a diagnostic");
+        } else {
+            client.Complete("{\"schema\":1,\"kind\":\"script-result-error\",\"trust\":\"untrusted-script-data\",\"phase\":\"validation\",\"message\":\"Expected fixture result 42\"}");
+        }
+        Require(passed, "read-only-bridge");
     }
 
     /** @brief Proves ready callback execution retains the same engine interruption policy as top-level source. */
@@ -192,11 +207,11 @@ private:
     }
 
     /** @brief Runs initialization and optional ready dispatch under one deadline; caller owns the returned value. */
-    JSValue Evaluate(const char* source, int milliseconds = 100, helen::sandbox::ReadyEventDispatcher* events = nullptr) {
+    JSValue Evaluate(const char* source, int milliseconds = 100, helen::sandbox::ReadyEventDispatcher* events = nullptr, const char* sourceName = "fixture.js") {
         Deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(milliseconds);
         Interrupted = false;
         LastDiagnostic.reset();
-        JSValue initial = ValidateDeadline(JS_Eval(Context.get(), source, std::strlen(source), "fixture.js", JS_EVAL_TYPE_GLOBAL));
+        JSValue initial = ValidateDeadline(JS_Eval(Context.get(), source, std::strlen(source), sourceName, JS_EVAL_TYPE_GLOBAL));
         const bool initializationFailed = JS_IsException(initial);
         if (initializationFailed) { CaptureFailure("initialization"); }
         if (events == nullptr) { return initial; }

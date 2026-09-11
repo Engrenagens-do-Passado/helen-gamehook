@@ -9,6 +9,7 @@
   <ItemGroup><ClCompile Include="LocalCapabilityPipe.cpp" /><ClCompile Include="WorkerCreation.cpp" /><ClCompile Include="FixtureJournal.cpp" /></ItemGroup>
   <ItemGroup><ClCompile Include="..\..\tests\HelenSandboxProof.Tests\NativeHostileProbe.cpp" /><ClCompile Include="..\..\tests\HelenSandboxProof.Tests\NativeSocketProbe.cpp" /></ItemGroup>
   <ItemGroup><ClCompile Include="WorkerSession.cpp" /></ItemGroup>
+  <ItemGroup><ClCompile Include="ScriptCompletionCodec.cpp" /></ItemGroup>
   <ItemGroup><ClCompile Include="PipeIo.cpp" /><ClCompile Include="PipeOperation.cpp" /><ClCompile Include="PipeCompletion.cpp" /><ClCompile Include="PipeOperationQueue.cpp" /><ClCompile Include="BridgeCodec.cpp" /><ClCompile Include="ProofCapabilityService.cpp" /></ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ItemGroup><ClCompile Include="ScopedFileGrant.cpp" /><ClCompile Include="ProcessAttributes.cpp" /></ItemGroup>

@@ -18,10 +18,10 @@ namespace helen::sandbox {
         const std::wstring& GetName() const noexcept;
         /** @brief Authenticates the connecting worker before a read-only request is processed. */
         void Serve(const WorkerProcess& worker, PSID container, unsigned requests=1);
-        /** @brief Sends one fixed 4096-byte supervisor-owned source envelope after peer authentication, then serves one read. */
-        void ServeSource(const WorkerProcess& worker, PSID container, std::span<const std::byte> envelope);
+        /** @brief Serves at most one source snapshot and one terminal report; returns empty for declared success or untrusted failure text. */
+        std::string ServeSource(const WorkerProcess& worker, PSID container, std::span<const std::byte> envelope);
     private:
         /** @brief Shares peer/session checks between the original protocol and explicit source-delivery mode. */
-        void ServeSession(const WorkerProcess& worker, PSID container, unsigned requests, std::span<const std::byte> initialMessage);
+        std::string ServeSession(const WorkerProcess& worker, PSID container, unsigned requests, std::span<const std::byte> initialMessage);
     };
 }

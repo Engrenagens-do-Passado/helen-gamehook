@@ -28,6 +28,7 @@
     <ClCompile Include="..\HelenSandboxProof\PipeCompletion.cpp" />
     <ClCompile Include="..\HelenSandboxProof\PipeOperationQueue.cpp" />
     <ClCompile Include="..\HelenSandboxProof\BridgeCodec.cpp" />
+    <ClCompile Include="..\HelenSandboxProof\ScriptCompletionCodec.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

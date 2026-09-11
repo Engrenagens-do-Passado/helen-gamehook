@@ -31,6 +31,7 @@ add_library(HelenEvaluationTransport STATIC
     "${PROOF_ROOT}/PipeCompletion.cpp"
     "${PROOF_ROOT}/PipeOperationQueue.cpp"
     "${PROOF_ROOT}/BridgeCodec.cpp")
+target_sources(HelenEvaluationTransport PRIVATE "${PROOF_ROOT}/ScriptCompletionCodec.cpp")
 target_compile_features(HelenEvaluationTransport PUBLIC cxx_std_20)
 target_compile_definitions(HelenEvaluationTransport PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE _WIN32_WINNT=0x0A00)
 target_compile_options(HelenEvaluationTransport PRIVATE /W4 /WX)
@@ -73,3 +74,8 @@ target_compile_features(HelenScriptDiagnosticTests PRIVATE cxx_std_20)
 target_compile_definitions(HelenScriptDiagnosticTests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_compile_options(HelenScriptDiagnosticTests PRIVATE /W4 /WX)
 target_link_libraries(HelenScriptDiagnosticTests PRIVATE qjs)
+
+add_executable(HelenScriptCompletionTests ScriptCompletionTests.cpp)
+target_compile_features(HelenScriptCompletionTests PRIVATE cxx_std_20)
+target_compile_options(HelenScriptCompletionTests PRIVATE /W4 /WX)
+target_link_libraries(HelenScriptCompletionTests PRIVATE HelenEvaluationTransport)

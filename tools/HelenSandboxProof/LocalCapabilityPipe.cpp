@@ -4,6 +4,7 @@
 #include "ProofCapabilityService.h"
 #include "WorkerSession.h"
 #include "PipeIo.h"
+#include "ScriptCompletionCodec.h"
 #include <sddl.h>
 #include <bcrypt.h>
 #include <memory>
@@ -50,13 +51,13 @@ namespace helen::sandbox {
     LocalCapabilityPipe::LocalCapabilityPipe(PSID container) : Name(NewName()),Pipe(CreateEndpoint(Name,container)) {}
     const std::wstring& LocalCapabilityPipe::GetName() const noexcept { return Name; }
     void LocalCapabilityPipe::Serve(const WorkerProcess& worker,PSID container,unsigned requests) {
-        ServeSession(worker,container,requests,{});
+        (void)ServeSession(worker,container,requests,{});
     }
-    void LocalCapabilityPipe::ServeSource(const WorkerProcess& worker,PSID container,std::span<const std::byte> envelope) {
+    std::string LocalCapabilityPipe::ServeSource(const WorkerProcess& worker,PSID container,std::span<const std::byte> envelope) {
         if (envelope.size()!=4096) { throw std::invalid_argument("Source mode requires one fixed transport envelope"); }
-        ServeSession(worker,container,1,envelope);
+        return ServeSession(worker,container,1,envelope);
     }
-    void LocalCapabilityPipe::ServeSession(const WorkerProcess& worker,PSID container,unsigned requests,std::span<const std::byte> initialMessage) {
+    std::string LocalCapabilityPipe::ServeSession(const WorkerProcess& worker,PSID container,unsigned requests,std::span<const std::byte> initialMessage) {
         if (requests==0 || requests>8) { throw std::invalid_argument("Request budget outside proof limit"); }
         try {
             PipeIo::Connect(Pipe.Get());
@@ -69,12 +70,26 @@ namespace helen::sandbox {
             PipeIo::Write(Pipe.Get(),session);
             if (!initialMessage.empty()) { PipeIo::Write(Pipe.Get(),initialMessage); }
             WorkerSession authorization(session);
-            for (unsigned index=0;index<requests;++index) {
+            const bool sourceMode=!initialMessage.empty();
+            for (unsigned index=0;index<requests+(sourceMode ? 1u : 0u);++index) {
                 std::array<std::byte,BridgeCodec::WireSize> bytes{};
                 PipeIo::Read(Pipe.Get(),bytes);
+                if (sourceMode && ScriptCompletionCodec::IsHeader(bytes)) {
+                    const std::size_t length=ScriptCompletionCodec::ReadHeader(bytes,session);
+                    if (length==0) {
+                        if (index!=requests) { throw std::invalid_argument("Source success without the required snapshot exchange"); }
+                        return {};
+                    }
+                    std::array<std::byte,ScriptCompletionCodec::PayloadSize> payload{};
+                    PipeIo::Read(Pipe.Get(),payload);
+                    return ScriptCompletionCodec::ReadPayload(payload,length);
+                }
+                if (index>=requests) { throw std::invalid_argument("Source request repeated instead of terminal completion"); }
                 const BridgeMessage request=BridgeCodec::Decode(bytes);
                 PipeIo::Write(Pipe.Get(),BridgeCodec::Encode(authorization.Execute(request)));
             }
+            if (sourceMode) { throw std::invalid_argument("Source session omitted terminal completion"); }
+            return {};
         } catch (...) {
             if (!DisconnectNamedPipe(Pipe.Get()) && GetLastError()!=ERROR_PIPE_NOT_CONNECTED) { throw std::system_error(GetLastError(),std::system_category(),"Disconnect rejected pipe"); }
             throw;

@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <chrono>
 
 namespace helen::sandbox {
@@ -18,6 +19,8 @@ private:
     std::string Source;
     /** @brief Prevents replay or automatic retries after either success or failure. */
     bool Consumed = false;
+    /** @brief Permanently closes capability access before the first terminal-report send is attempted. */
+    bool Completed = false;
 public:
     /** @brief Authenticates the expected supervisor and validates source before any script can execute. */
     explicit ScriptCapabilityClient(const std::wstring& argument);
@@ -27,6 +30,8 @@ public:
     const std::string& GetSource() const noexcept;
     /** @brief Consumes one request and shares the engine's absolute deadline across write, read and result acceptance. */
     std::uint32_t ReadSnapshot(std::chrono::steady_clock::time_point deadline);
+    /** @brief Sends one terminal observation under a fresh transport-only budget; empty diagnostic means fixture success. */
+    void Complete(std::string_view diagnostic);
 private:
     /** @brief Validates a source-mode launch descriptor, opens only the local proof namespace, and verifies server PID. */
     static NativeHandle Connect(const std::wstring& argument);
