@@ -58,7 +58,10 @@ tracks confirmed defects separately from deferred production prerequisites.
 The first remediation now shares the worker execution deadline with capability
 IPC and rejects late native results, with top-level/ready callback regressions
 and forced-cleanup verification. Stable native errors no longer expose raw
-exception messages to scripts; structured script diagnostics remain unfinished.
+exception messages to scripts. [Bounded diagnostic capture](script-diagnostic-capture.md)
+now preserves messages/source stacks and lifecycle phases without evaluating
+hostile error getters. Authenticated delivery from the console-less LPAC worker
+to the supervisor remains unfinished; capture alone does not close that finding.
 Do not weaken isolation or silently activate the old backend to hide failures.
 
 ## Next implementation boundary

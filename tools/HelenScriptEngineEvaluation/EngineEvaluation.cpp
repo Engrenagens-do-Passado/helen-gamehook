@@ -7,10 +7,12 @@
 #include <stdexcept>
 #include <string>
 #include <system_error>
+#include <optional>
 #include "ScriptCapabilityClient.h"
 #include "SourceEnvelopeError.h"
 #include "ReadyEventDispatcher.h"
 #include "ScriptInvocationContext.h"
+#include "ScriptDiagnostic.h"
 
 namespace {
 /** @brief Owns a bounded interpreter; external proof source is evaluated only through the LPAC-gated bridge path. */
@@ -20,10 +22,14 @@ private:
     std::unique_ptr<JSRuntime, decltype(&JS_FreeRuntime)> Runtime{nullptr, JS_FreeRuntime};
     /** @brief Context owner is destroyed before the runtime. */
     std::unique_ptr<JSContext, decltype(&JS_FreeContext)> Context{nullptr, JS_FreeContext};
+    /** @brief Retains pristine native diagnostic accessors and is destroyed before its interpreter context. */
+    std::unique_ptr<helen::sandbox::ScriptDiagnostic> Diagnostics;
     /** @brief Monotonic execution deadline, reset immediately before evaluation. */
     std::chrono::steady_clock::time_point Deadline;
     /** @brief Records that the host deadline, rather than a script throw, interrupted evaluation. */
     bool Interrupted = false;
+    /** @brief Present only when the current evaluation produced a structured script failure. */
+    std::optional<std::string> LastDiagnostic;
 
 public:
     /** @brief Allocates an independent runtime/context and fails explicitly if initialization fails. */
@@ -36,6 +42,7 @@ public:
         JS_SetInterruptHandler(Runtime.get(), Interrupt, this);
         Context.reset(JS_NewContext(Runtime.get()));
         if (!Context) { throw std::runtime_error("context allocation failed"); }
+        Diagnostics = std::make_unique<helen::sandbox::ScriptDiagnostic>(*Context);
     }
 
     /** @brief Prevents duplicate ownership of the runtime and context. */
@@ -51,6 +58,7 @@ public:
     void ExpectInteger(const char* name, const char* source, int expected, int milliseconds = 100,
         helen::sandbox::ReadyEventDispatcher* events = nullptr) {
         JSValue value = Evaluate(source, milliseconds, events);
+        if (LastDiagnostic.has_value()) { std::fprintf(stderr, "SCRIPT_DIAGNOSTIC: %s\n", LastDiagnostic->c_str()); }
         double actual = 0;
         const bool passed = JS_IsNumber(value) && JS_ToFloat64(Context.get(), &actual, value) == 0 && actual == static_cast<double>(expected);
         JS_FreeValue(Context.get(), value);
@@ -141,6 +149,32 @@ public:
         Require(exception && Interrupted, ready ? "ready-native-deadline" : "native-deadline");
     }
 
+    /** @brief Requires useful, phase-specific diagnostics from the actual evaluation path without consuming its exception. */
+    void ExpectDiagnostic(bool ready) {
+        helen::sandbox::ReadyEventDispatcher events(*Context);
+        JSValue host = JS_NewObject(Context.get());
+        if (JS_IsException(host)) { throw std::runtime_error("Diagnostic host allocation failed"); }
+        try { events.Attach(host); }
+        catch (...) { JS_FreeValue(Context.get(), host); throw; }
+        JSValue global = JS_GetGlobalObject(Context.get());
+        const int published = JS_DefinePropertyValueStr(Context.get(), global, "helen", host, 0);
+        JS_FreeValue(Context.get(), global);
+        if (published < 0) { throw std::runtime_error("Diagnostic host publication failed"); }
+        JSValue result = Evaluate(ready ? "helen.onReady(() => { throw Error('useful failure'); });" : "throw Error('useful failure');", 100, &events);
+        bool correct = JS_IsException(result) && JS_HasException(Context.get()) && LastDiagnostic.has_value() &&
+            LastDiagnostic->find("useful failure") != std::string::npos && LastDiagnostic->find("fixture.js:1") != std::string::npos &&
+            LastDiagnostic->find(ready ? "\"phase\":\"ready-completion\"" : "\"phase\":\"initialization\"") != std::string::npos;
+        JS_FreeValue(Context.get(), result);
+        JSValue error = JS_GetException(Context.get());
+        JSValue message = JS_GetPropertyStr(Context.get(), error, "message");
+        const char* text = JS_IsString(message) ? JS_ToCString(Context.get(), message) : nullptr;
+        correct = correct && text != nullptr && std::strcmp(text, "useful failure") == 0;
+        JS_FreeCString(Context.get(), text);
+        JS_FreeValue(Context.get(), message);
+        JS_FreeValue(Context.get(), error);
+        Require(correct, ready ? "ready-diagnostic" : "initialization-diagnostic");
+    }
+
 private:
     /** @brief Fixed trusted test callback only; never published to supplied scripts or given a user-selected delay. */
     static JSValue DelayedResult(JSContext* context, JSValueConst, int, JSValueConst*) {
@@ -148,15 +182,29 @@ private:
         return JS_NewInt32(context, 42);
     }
 
+    /** @brief Captures a diagnostic while restoring the identical pending exception, including interruption state. */
+    void CaptureFailure(const char* phase) {
+        JSValue error = JS_GetException(Context.get());
+        JS_Throw(Context.get(), JS_DupValue(Context.get(), error));
+        try { LastDiagnostic = Diagnostics->Capture(phase); }
+        catch (...) { JS_Throw(Context.get(), error); throw; }
+        JS_Throw(Context.get(), error);
+    }
+
     /** @brief Runs initialization and optional ready dispatch under one deadline; caller owns the returned value. */
     JSValue Evaluate(const char* source, int milliseconds = 100, helen::sandbox::ReadyEventDispatcher* events = nullptr) {
         Deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(milliseconds);
         Interrupted = false;
+        LastDiagnostic.reset();
         JSValue initial = ValidateDeadline(JS_Eval(Context.get(), source, std::strlen(source), "fixture.js", JS_EVAL_TYPE_GLOBAL));
+        const bool initializationFailed = JS_IsException(initial);
+        if (initializationFailed) { CaptureFailure("initialization"); }
         if (events == nullptr) { return initial; }
         JSValue result = events->Complete(initial);
         JS_FreeValue(Context.get(), initial);
-        return ValidateDeadline(result);
+        result = ValidateDeadline(result);
+        if (!initializationFailed && JS_IsException(result)) { CaptureFailure("ready-completion"); }
+        return result;
     }
 
     /** @brief Consumes an owned result and refuses late success even when native work bypassed interrupt polling. */
@@ -210,6 +258,8 @@ int wmain(int argc, wchar_t** argv) {
         EngineEvaluation().ExpectReadyInterruption();
         EngineEvaluation().ExpectNativeDeadline(false);
         EngineEvaluation().ExpectNativeDeadline(true);
+        EngineEvaluation().ExpectDiagnostic(false);
+        EngineEvaluation().ExpectDiagnostic(true);
         if (argc > 1) {
             if (argc != 2) { throw std::invalid_argument("Unexpected fixture arguments"); }
             helen::sandbox::ScriptCapabilityClient client(argv[1]);
