@@ -13,6 +13,13 @@
  */
 extern "C" __declspec(dllimport) BOOL __stdcall HelenInitialize();
 
+#if defined(HELEN_ENABLE_SCRIPT_STARTUP)
+/** @brief Arms loader-free executable-entry initialization for an explicitly opted-in static proxy load. */
+extern "C" __declspec(dllimport) BOOL __stdcall HelenArmEntryBootstrap(const void* reserved);
+/** @brief Queries the terminal entry-bootstrap result; never launches, retries or waits for initialization. */
+extern "C" __declspec(dllimport) BOOL __stdcall HelenEntryBootstrapSucceeded();
+#endif
+
 #if defined(HELEN_ENABLE_STARTUP_HOOKS)
 /** @brief Opt-in proxy attach handshake; late calls cannot open an installation window. */
 extern "C" __declspec(dllimport) BOOL __stdcall HelenInitializeAtStartup(HMODULE proxy);

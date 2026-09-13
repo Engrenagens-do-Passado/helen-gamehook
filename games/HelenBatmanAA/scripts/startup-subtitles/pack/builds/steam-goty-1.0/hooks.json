@@ -1,0 +1,21 @@
+{
+  "runtimeSlots": [{ "id": "subtitle.scale", "type": "float32", "initialValue": 1.5 }],
+  "hooks": [{
+    "id": "subtitleTextScaleHook",
+    "module": "ShippingPC-BmGame.exe",
+    "rva": "0x006B00DA",
+    "expectedBytes": "D9E8D9542404D91C24",
+    "action": "inline-jump-to-pack-blob",
+    "overwriteLength": 9,
+    "resumeOffsetFromTarget": 45,
+    "blob": {
+      "assetPath": "assets/native/batman-global-text-scale.bin",
+      "entryOffset": 0,
+      "relocations": [
+        { "offset": 2, "encoding": "abs32", "source": { "kind": "runtime-slot", "slot": "subtitle.scale" } },
+        { "offset": 36, "encoding": "abs32", "source": { "kind": "runtime-slot", "slot": "subtitle.scale" } },
+        { "offset": 58, "encoding": "rel32", "source": { "kind": "hook-resume" } }
+      ]
+    }
+  }]
+}

@@ -1016,6 +1016,21 @@ namespace
             }
         }
 
+        if (const helen::JsonValue* scripts_value = FindObjectMember(root, "startupScripts")) {
+            const helen::JsonValue::Array* scripts = scripts_value->AsArray();
+            if (scripts == nullptr || scripts->size() > 8) { return false; }
+            std::set<std::string> profile_ids;
+            for (const helen::JsonValue& script : *scripts) {
+                const std::string* profile_id = script.AsString();
+                if (profile_id == nullptr || profile_id->empty() || profile_id->size() > 128 ||
+                    profile_id->find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789._-") != std::string::npos ||
+                    profile_id->front() == '.' || !profile_ids.insert(*profile_id).second) {
+                    return false;
+                }
+                definition.StartupScriptIds.push_back(*profile_id);
+            }
+        }
+
         if (!ParseMissingPaths(root, definition))
         {
             return false;

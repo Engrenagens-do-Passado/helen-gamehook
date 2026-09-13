@@ -83,6 +83,11 @@
   <ItemGroup>
     <ClCompile Include="HelenProxyDInput8.cpp" />
   </ItemGroup>
+  <ItemDefinitionGroup Condition="'$(HelenStartupScripts)'=='true'">
+    <ClCompile>
+      <PreprocessorDefinitions>HELEN_ENABLE_SCRIPT_STARTUP;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <None Include="HelenProxyDInput8.def" />
   </ItemGroup>

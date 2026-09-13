@@ -20,6 +20,8 @@ namespace helen::sandbox {
         void Serve(const WorkerProcess& worker, PSID container, unsigned requests=1);
         /** @brief Serves at most one source snapshot and one terminal report; returns empty for declared success or untrusted failure text. */
         std::string ServeSource(const WorkerProcess& worker, PSID container, std::span<const std::byte> envelope);
+        /** @brief Exchanges one startup scalar with the authenticated worker; a proposal is not a validated process exit or slot commit. */
+        double ServeScalar(const WorkerProcess& worker, PSID container, std::span<const std::byte> envelope, double input);
     private:
         /** @brief Shares peer/session checks between the original protocol and explicit source-delivery mode. */
         std::string ServeSession(const WorkerProcess& worker, PSID container, unsigned requests, std::span<const std::byte> initialMessage);

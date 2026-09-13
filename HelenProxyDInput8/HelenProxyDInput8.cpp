@@ -6,6 +6,10 @@
 #include <mutex>
 #include <optional>
 
+#if defined(HELEN_ENABLE_SCRIPT_STARTUP) && defined(HELEN_ENABLE_STARTUP_HOOKS)
+#error Loader-free script startup cannot use the loader-lock-only hook authorization window.
+#endif
+
 #if defined(HELEN_ENABLE_STARTUP_HOOKS)
 #include <HelenHook/ProxyStartupScope.h>
 namespace {
@@ -169,7 +173,11 @@ namespace
             return false;
         }
 
+#if defined(HELEN_ENABLE_SCRIPT_STARTUP)
+        return HelenEntryBootstrapSucceeded() == TRUE;
+#else
         return HelenInitialize() == TRUE;
+#endif
     }
 }
 
@@ -187,7 +195,12 @@ extern "C" BOOL APIENTRY DllMain(HMODULE module_handle, DWORD reason, LPVOID res
     if (reason == DLL_PROCESS_ATTACH)
     {
         DisableThreadLibraryCalls(module_handle);
-#if defined(HELEN_ENABLE_STARTUP_HOOKS)
+#if defined(HELEN_ENABLE_SCRIPT_STARTUP)
+        if (HelenArmEntryBootstrap(reserved) == FALSE) {
+            OutputDebugStringW(L"HelenHook: script startup requires a successful static executable-entry handoff.\n");
+            return FALSE;
+        }
+#elif defined(HELEN_ENABLE_STARTUP_HOOKS)
         const helen::ProxyStartupScope startup(StartupThread, reserved);
         if (reserved != nullptr) {
             static_cast<void>(HelenInitializeAtStartup(module_handle));

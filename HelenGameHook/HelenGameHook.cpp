@@ -1,4 +1,7 @@
 #include <HelenHook/ActivePackSet.h>
+#if defined(HELEN_ENABLE_SCRIPT_STARTUP)
+#include "StartupScriptRuntime.h"
+#endif
 #include <HelenHook/ActivePackSetBuilder.h>
 #include <HelenHook/BatmanDisplayModeService.h>
 #include <HelenHook/BatmanDisplayModeResponseProvider.h>
@@ -766,6 +769,20 @@ namespace
             helen::Log(L"[runtime] command dispatcher is not available for executor creation.");
             return false;
         }
+
+#if defined(HELEN_ENABLE_SCRIPT_STARTUP)
+        try {
+            helen::StartupScriptRuntime::Initialize(layout, active_pack_set, *g_command_dispatcher, *g_runtime_values);
+        } catch (const std::exception& error) {
+            helen::Logf(L"[startup-script] activation rejected: %hs", error.what());
+            return false;
+        }
+#else
+        if (!active_pack_set.StartupScriptIds.empty()) {
+            helen::Log(L"[startup-script] this runtime build does not support requested startup scripts.");
+            return false;
+        }
+#endif
 
         const std::optional<std::filesystem::path> batman_engine_ini_path = TryGetBatmanUserEngineIniPath();
         if (!batman_engine_ini_path.has_value())

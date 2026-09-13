@@ -50,6 +50,8 @@ namespace helen
 
         /** @brief Ordered startup command identifiers concatenated in enabled-pack order. */
         std::vector<std::string> StartupCommandIds;
+        /** @brief Unique startup script profile requests in enabled-pack order; LoadedPacks retains their pack/build ownership. */
+        std::vector<std::string> StartupScriptIds;
 
         /** @brief Deduplicated hidden game-relative paths declared across every enabled pack. */
         std::vector<std::string> MissingPaths;

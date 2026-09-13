@@ -172,6 +172,7 @@ namespace helen
         std::map<std::string, std::string> runtime_slot_owners;
         std::map<std::string, std::string> binding_owners;
         std::map<std::string, std::string> observer_owners;
+        std::map<std::string, std::string> startup_script_owners;
         std::map<std::string, std::string> hook_owners;
         std::map<std::string, std::string> virtual_file_owners;
         std::map<std::string, std::string> file_write_route_id_owners;
@@ -268,6 +269,17 @@ namespace helen
             for (const std::string& startup_command_id : pack.Build.StartupCommandIds)
             {
                 merged_pack_set.StartupCommandIds.push_back(startup_command_id);
+            }
+
+            for (const std::string& profile_id : pack.Build.StartupScriptIds) {
+                if (merged_pack_set.StartupScriptIds.size() >= 8) {
+                    failure_reason = "Active pack set exceeds the eight startup script limit.";
+                    return false;
+                }
+                if (!TryClaimKey(startup_script_owners, profile_id, pack.Pack.Id, "startup script profile", failure_reason)) {
+                    return false;
+                }
+                merged_pack_set.StartupScriptIds.push_back(profile_id);
             }
 
             for (const std::string& missing_path : pack.Build.MissingPaths)

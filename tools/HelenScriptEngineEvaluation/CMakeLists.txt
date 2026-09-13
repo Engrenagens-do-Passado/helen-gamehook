@@ -79,3 +79,94 @@ add_executable(HelenScriptCompletionTests ScriptCompletionTests.cpp)
 target_compile_features(HelenScriptCompletionTests PRIVATE cxx_std_20)
 target_compile_options(HelenScriptCompletionTests PRIVATE /W4 /WX)
 target_link_libraries(HelenScriptCompletionTests PRIVATE HelenEvaluationTransport)
+
+add_executable(HelenStartupScalarTests
+    "../../tests/HelenRuntime.Tests/StartupScalarCommitTests.cpp"
+    "../../HelenRuntime/StartupScalarCommit.cpp"
+    "../../HelenRuntime/RuntimeValueStore.cpp")
+target_compile_features(HelenStartupScalarTests PRIVATE cxx_std_20)
+target_compile_definitions(HelenStartupScalarTests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_options(HelenStartupScalarTests PRIVATE /W4 /WX)
+target_include_directories(HelenStartupScalarTests PRIVATE "../../include")
+
+add_library(HelenStartupScalarEngine STATIC
+    "../HelenScriptRuntime/StartupScalarEngine.cpp"
+    ReadyEventDispatcher.cpp ScriptDiagnostic.cpp ScriptSourceEnvelope.cpp)
+target_compile_features(HelenStartupScalarEngine PUBLIC cxx_std_20)
+target_compile_definitions(HelenStartupScalarEngine PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_options(HelenStartupScalarEngine PRIVATE /W4 /WX)
+target_include_directories(HelenStartupScalarEngine PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${PROOF_ROOT}")
+target_link_libraries(HelenStartupScalarEngine PUBLIC qjs)
+add_executable(HelenStartupScalarEngineTests "../HelenScriptRuntime/StartupScalarEngineTests.cpp")
+target_compile_options(HelenStartupScalarEngineTests PRIVATE /W4 /WX)
+target_link_options(HelenStartupScalarEngineTests PRIVATE /STACK:8388608)
+target_link_libraries(HelenStartupScalarEngineTests PRIVATE HelenStartupScalarEngine)
+
+add_library(HelenScalarSessionCodec STATIC "../HelenScriptRuntime/ScalarSessionCodec.cpp")
+target_compile_features(HelenScalarSessionCodec PUBLIC cxx_std_20)
+target_compile_options(HelenScalarSessionCodec PRIVATE /W4 /WX)
+add_executable(HelenScalarSessionCodecTests "../HelenScriptRuntime/ScalarSessionCodecTests.cpp")
+target_compile_definitions(HelenScalarSessionCodecTests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_options(HelenScalarSessionCodecTests PRIVATE /W4 /WX)
+target_link_libraries(HelenScalarSessionCodecTests PRIVATE HelenScalarSessionCodec)
+
+add_executable(HelenStartupScalarWorker "../HelenScriptRuntime/ScalarWorkerMain.cpp" "../HelenScriptRuntime/ScalarSessionClient.cpp")
+set_target_properties(HelenStartupScalarWorker PROPERTIES OUTPUT_NAME HelenSandboxWorker RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/scalar")
+target_link_libraries(HelenStartupScalarWorker PRIVATE HelenStartupScalarEngine HelenScalarSessionCodec HelenEvaluationTransport)
+target_include_directories(HelenStartupScalarWorker PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_options(HelenStartupScalarWorker PRIVATE /W4 /WX)
+target_link_options(HelenStartupScalarWorker PRIVATE /STACK:8388608)
+
+add_executable(HelenScalarSessionIntegrationTests
+    "../HelenScriptRuntime/PreparedWorkerLauncher.cpp"
+    "../HelenScriptRuntime/PreparedScalarHost.cpp"
+    "../HelenScriptRuntime/ScalarHostSession.cpp"
+    "../HelenScriptRuntime/ScalarSessionIntegrationTests.cpp"
+    "../../HelenRuntime/StartupScalarCommit.cpp" "../../HelenRuntime/RuntimeValueStore.cpp"
+    ScriptSourceEnvelope.cpp
+    "${PROOF_ROOT}/AppContainerProfile.cpp" "${PROOF_ROOT}/WorkerProcess.cpp"
+    "${PROOF_ROOT}/RestrictedWorkerLauncher.cpp" "${PROOF_ROOT}/ScopedFileGrant.cpp"
+    "${PROOF_ROOT}/ProcessAttributes.cpp" "${PROOF_ROOT}/WorkerCreation.cpp"
+    "${PROOF_ROOT}/FixtureJournal.cpp" "${PROOF_ROOT}/LocalCapabilityPipe.cpp"
+    "${PROOF_ROOT}/WorkerSession.cpp" "${PROOF_ROOT}/ProofCapabilityService.cpp")
+set_target_properties(HelenScalarSessionIntegrationTests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/scalar")
+target_include_directories(HelenScalarSessionIntegrationTests PRIVATE "../../include" "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_options(HelenScalarSessionIntegrationTests PRIVATE /W4 /WX)
+target_link_libraries(HelenScalarSessionIntegrationTests PRIVATE HelenEvaluationTransport HelenScalarSessionCodec userenv bcrypt)
+add_dependencies(HelenScalarSessionIntegrationTests HelenStartupScalarWorker)
+
+add_library(HelenPinnedWorkerImage STATIC "../HelenScriptRuntime/PinnedWorkerImage.cpp")
+target_compile_features(HelenPinnedWorkerImage PUBLIC cxx_std_20)
+target_compile_definitions(HelenPinnedWorkerImage PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00)
+target_compile_options(HelenPinnedWorkerImage PRIVATE /W4 /WX)
+target_include_directories(HelenPinnedWorkerImage PUBLIC "${PROOF_ROOT}")
+target_link_libraries(HelenPinnedWorkerImage PUBLIC bcrypt)
+add_executable(HelenPinnedWorkerImageTests "../HelenScriptRuntime/PinnedWorkerImageTests.cpp")
+target_compile_options(HelenPinnedWorkerImageTests PRIVATE /W4 /WX)
+target_link_libraries(HelenPinnedWorkerImageTests PRIVATE HelenPinnedWorkerImage)
+target_link_libraries(HelenScalarSessionIntegrationTests PRIVATE HelenPinnedWorkerImage)
+
+add_executable(HelenNonzeroScalarWorker
+    "../HelenScriptRuntime/bootstrap-tests/NonzeroScalarWorker.cpp"
+    "../HelenScriptRuntime/ScalarSessionClient.cpp" ScriptSourceEnvelope.cpp)
+target_include_directories(HelenNonzeroScalarWorker PRIVATE "../HelenScriptRuntime" "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_options(HelenNonzeroScalarWorker PRIVATE /W4 /WX)
+target_link_libraries(HelenNonzeroScalarWorker PRIVATE HelenScalarSessionCodec HelenEvaluationTransport)
+
+add_executable(HelenStartupScriptPackTests
+    "../../tests/HelenRuntime.Tests/StartupScriptPackTests.cpp"
+    "../../HelenRuntime/PackAssetResolver.cpp"
+    "../../HelenRuntime/PackRepository.cpp" "../../HelenRuntime/ActivePackSetBuilder.cpp"
+    "../../HelenRuntime/JsonParser.cpp" "../../HelenRuntime/JsonValue.cpp" "../../HelenRuntime/Log.cpp")
+target_compile_features(HelenStartupScriptPackTests PRIVATE cxx_std_20)
+target_compile_definitions(HelenStartupScriptPackTests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_options(HelenStartupScriptPackTests PRIVATE /W4 /WX)
+target_include_directories(HelenStartupScriptPackTests PRIVATE "../../include")
+
+add_executable(HelenStartupScriptProfileTests
+    "../../tests/HelenRuntime.Tests/StartupScriptProfileTests.cpp"
+    "../../HelenRuntime/StartupScriptProfile.cpp" "../../HelenRuntime/JsonParser.cpp" "../../HelenRuntime/JsonValue.cpp")
+target_compile_features(HelenStartupScriptProfileTests PRIVATE cxx_std_20)
+target_compile_definitions(HelenStartupScriptProfileTests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_options(HelenStartupScriptProfileTests PRIVATE /W4 /WX)
+target_include_directories(HelenStartupScriptProfileTests PRIVATE "../../include")

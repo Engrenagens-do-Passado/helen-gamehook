@@ -122,6 +122,9 @@
     <ClCompile Include="ModuleLoadRoutingHookSet.cpp" />
     <ClCompile Include="RuntimeLayout.cpp" />
     <ClCompile Include="RuntimeValueStore.cpp" />
+    <ClCompile Include="StartupScalarCommit.cpp" />
+    <ClCompile Include="StartupScriptProfile.cpp" />
+    <ClCompile Include="EntryPointBootstrap.cpp" />
     <ClCompile Include="TextureDumpSerializer.cpp" />
     <ClCompile Include="TextureReplacementAssetLoader.cpp" />
     <ClCompile Include="VirtualFileService.cpp" />
@@ -222,6 +225,9 @@
     <ClInclude Include="..\include\HelenHook\ProxyBootstrapCoordinator.h" />
     <ClInclude Include="..\include\HelenHook\RuntimeLayout.h" />
     <ClInclude Include="..\include\HelenHook\RuntimeValueStore.h" />
+    <ClInclude Include="..\include\HelenHook\StartupScalarCommit.h" />
+    <ClInclude Include="..\include\HelenHook\StartupScriptProfile.h" />
+    <ClInclude Include="..\include\HelenHook\EntryPointBootstrap.h" />
     <ClInclude Include="..\include\HelenHook\TextureReplacementDefinition.h" />
     <ClInclude Include="..\include\HelenHook\TextureDumpSerializer.h" />
     <ClInclude Include="..\include\HelenHook\TextureReplacementAssetLoader.h" />
