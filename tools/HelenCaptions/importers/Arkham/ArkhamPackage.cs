@@ -123,4 +123,30 @@ internal sealed class ArkhamPackage {
             }
         }
     }
+
+    /// @brief Decode the same dialogue exports as import and verify every source and event before classifying empty text.
+    internal void AuditGaps(GapCatalog catalog, FileStream file, string title) {
+        string source = Path.GetFileName(file.Name);
+        string expected = title == "knight" ? "AkDialogueEvent" : "RDialogueEvent";
+        if (!Names.Contains(expected)) { return; }
+        Dictionary<int, bool> thoughts = [];
+        Dictionary<int, string?> voices = title == "knight" ? ReadVoices(thoughts) : [];
+        bool verified = false;
+        for (int index = 0; index < Exports.Length / 72; ++index) {
+            if (ClassAt(index) != expected) { continue; }
+            if (!verified) {
+                file.Position = 0;
+                catalog.VerifySource(source, Convert.ToHexStringLower(SHA256.HashData(file)));
+                verified = true;
+            }
+            string key = (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string id = "dialogue:" + source + "#" + key;
+            try {
+                DialogueText text = new(Names, Payload(index), title);
+                catalog.VerifyEvent(id, source, key, ObjectName(index), voices.GetValueOrDefault(index + 1), text);
+            } catch (Exception error) {
+                throw new InvalidDataException(id + ": " + error.Message, error);
+            }
+        }
+    }
 }

@@ -126,6 +126,22 @@ Use um destino novo a cada execução. Para acrescentar evidência de gameplay, 
 - `coverage.md` resume eventos, lacunas, frases por idioma, identificação de falante, cinema e sessões. Um evento pode conter várias frases com tempos distintos. Ausência de texto importado não comprova ausência de fala.
 - `coverage.json` guarda a edição e o SHA-256 de cada banco, os detalhes dos índices e a identificação dos logs por hash. `hud.ptBR` é nulo para o Asylum. `candidateEvents` exige pelo menos uma frase elegível na forma simples, `completeEvents` exige todas e `anyFormEvents` também aceita o prefixo original quando suportado. O conjunto com prefixo e o simples podem se sobrepor. Os dados do Knight contam corpos candidatos, condicionados a um nome reconhecível e à confirmação visual. Os índices não comprovam que o motor envia cada uma das falas.
 - `events.csv` contém uma linha por exportação de gameplay. `all_wordings` soma registros de texto em todos os idiomas. `pt_br_prefixed` só se aplica ao City e ao Origins. Filtre `blockers` para investigar lacunas. Um mesmo texto pode ser bloqueado por outra ocorrência sem alinhamento. Os campos de ID de personagem e tipo de voz registram presença, sem deduzir identidade.
-- As sessões medem chamadas de apresentação conforme os marcadores existentes de cada adaptador. Repetições contam outra vez. O número depois de `Knight HUD cue` mede o comprimento do texto. Nenhum desses logs traz o ID do evento, por isso `distinctGameplayEvents` permanece nulo. A cobertura não mede progresso da campanha, áudio fora dos pacotes importados ou filmes sem faixa importada.
+- As sessões medem chamadas de apresentação conforme os marcadores existentes de cada adaptador. Repetições contam outra vez. O número depois de `Knight HUD cue` mede o comprimento do texto. Na versão 2, o sufixo `catalog=` identifica o único candidato para aquela chave do HUD ou traz `ambiguous`. O leitor verifica os IDs no banco. Registros antigos entram em `legacy`. O campo `distinctCatalogCandidates` desconta repetições entre sessões e fica nulo quando nenhuma sessão tem marcador. O ID nativo acionado pelo motor continua desconhecido, por isso `distinctGameplayEvents` permanece nulo. A cobertura não mede progresso da campanha, áudio fora dos pacotes importados ou filmes sem faixa importada.
 
 Mantenha os três relatórios fora do Git. O CSV contém identificadores derivados do jogo. O comando de verificação usa os totais das quatro edições conhecidas, os índices de referência e a auditoria do Asylum.
+
+## Auditoria local de lacunas
+
+Use os bancos e a variável `$ark` do exemplo de cobertura. Guarde a auditoria inglesa original do Asylum usada na importação. Escolha um diretório existente fora dos jogos e nomes de saída novos.
+
+```powershell
+$steam = 'E:\steam\steamapps'
+dotnet $ark --audit-asylum-gaps "$db\asylum-accessible-en.db" "$db\asylum-audit.json" "$report\asylum.csv"
+dotnet $ark --audit-gaps city $steam "$db\city-accessible-stereo.db" "$report\city.csv"
+dotnet $ark --audit-gaps origins $steam "$db\origins-accessible.db" "$report\origins.csv"
+dotnet $ark --audit-gaps knight $steam "$db\knight-channels.db" "$report\knight.csv"
+```
+
+Compare os IDs de cada CSV aos do mesmo jogo com `all_wordings=0` no relatório de cobertura. No Asylum, o cruzamento verifica os hashes e os vínculos do inventário INT. A mesma gravação pode aparecer várias vezes. As referências a conversas, falas incidentais e ações podem se sobrepor. Uma ação que desliga legendas não prova que todas as ocorrências do áudio estão sem legenda.
+
+Nos outros jogos, o comando verifica a edição Steam, o inventário de pacotes e os hashes dos pacotes com diálogos. O campo `reason` distingue a ausência de `LocalizedSubtitles`, textos em branco e idiomas ambíguos. Uma marca `LANG_Deu` isolada ou repetida não permite determinar o idioma das respectivas frases no Origins. Os CSVs contêm identificadores locais e devem ficar fora do Git.

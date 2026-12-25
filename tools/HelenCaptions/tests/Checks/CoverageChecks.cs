@@ -15,19 +15,39 @@ internal static class CoverageChecks {
         if (observed.GetProperty("distinctGameplayEvents").ValueKind != JsonValueKind.Null) {
             throw new InvalidDataException("A presentation is not an event ID");
         }
+        bool hasMarkers = false;
+        HashSet<string> ids = new(StringComparer.Ordinal);
         HashSet<string> files = new(StringComparer.Ordinal);
         foreach (JsonElement session in observed.GetProperty("sessions").EnumerateArray()) {
             if (session.GetProperty("presentations").GetInt32() <= 0 ||
                 !files.Add(session.GetProperty("sha256").GetString()!)) {
                 throw new InvalidDataException("Empty or duplicate session");
             }
+            int legacy = session.GetProperty("legacy").GetInt32();
+            int ambiguous = session.GetProperty("ambiguous").GetInt32();
+            int total = legacy + ambiguous;
+            if (legacy < 0 || ambiguous < 0) { throw new InvalidDataException("Invalid marker count"); }
+            foreach (JsonProperty entry in session.GetProperty("candidates").EnumerateObject()) {
+                int count = entry.Value.GetInt32();
+                if (count <= 0 || entry.Name is "" or "ambiguous") {
+                    throw new InvalidDataException("Invalid candidate");
+                }
+                ids.Add(entry.Name);
+                total = checked(total + count);
+            }
+            Expect(session, "presentations", total);
+            hasMarkers |= total != legacy;
+        }
+        if (hasMarkers) { Expect(observed, "distinctCatalogCandidates", ids.Count); }
+        else if (observed.GetProperty("distinctCatalogCandidates").ValueKind != JsonValueKind.Null) {
+            throw new InvalidDataException("Unexpected candidates without identity records");
         }
     }
 
     /// @brief Match Asylum runtime counts, City collision tests, localized Origins labels and actual HKH1 totals.
     internal static void Verify(string directory) {
         using JsonDocument doc = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory, "coverage.json")));
-        Expect(doc.RootElement, "version", 1);
+        Expect(doc.RootElement, "version", 2);
         Dictionary<string, JsonElement> games = doc.RootElement.GetProperty("games").EnumerateArray()
             .ToDictionary(game => game.GetProperty("game").GetString()!, StringComparer.Ordinal);
         if (games.Count != 4) { throw new InvalidDataException("Expected four catalogs"); }

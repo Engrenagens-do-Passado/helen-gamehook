@@ -3,6 +3,7 @@
 #include <HelenHook/CaptionSpeaker.h>
 #include <chrono>
 #include <optional>
+#include <string>
 
 namespace helen {
     /** @brief Semantic channel from localized_cue, independent of voice and speaker attribution. */
@@ -29,5 +30,18 @@ namespace helen {
         std::optional<CaptionSpeaker> Speaker;
         /** @brief Existing in-memory dialogue cues are unmarked. Database cues must provide a valid channel. */
         CaptionKind Kind = CaptionKind::Dialogue;
+        /** @brief Sole matching catalog export for triggered speech. A shared HUD key loses its attribution. */
+        std::optional<std::wstring> CatalogEvent = std::nullopt;
+
+        /** @brief Return one printable log token, never a guessed engine event or a multiline identifier. */
+        const wchar_t* CatalogKey() const noexcept {
+            if (CatalogEvent && !CatalogEvent->empty()) {
+                for (wchar_t unit : *CatalogEvent) {
+                    if (unit < 33 || unit > 126) { return L"ambiguous"; }
+                }
+                return CatalogEvent->c_str();
+            }
+            return L"ambiguous";
+        }
     };
 }

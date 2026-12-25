@@ -86,7 +86,9 @@ helen::CaptionCatalog::Tracks helen::CaptionCatalog::Read(
             }
             cue.Speaker = CaptionSpeaker{Text(row, 4), static_cast<std::uint32_t>(rgb)};
         }
-        tracks[Text(row, 0)].push_back(std::move(cue));
+        const std::wstring event = Text(row, 0);
+        if (triggered) { cue.CatalogEvent = event; }
+        tracks[event].push_back(std::move(cue));
     }
     if (status != SQLITE_DONE) { CheckSql(raw, status); }
     return tracks;

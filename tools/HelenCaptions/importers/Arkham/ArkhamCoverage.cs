@@ -40,11 +40,7 @@ internal sealed class ArkhamCoverage {
             languages = CoverageInventory.Languages(db, game, Languages),
             asylumAudit = asylum ? CoverageInventory.Asylum(db) : null,
             hud = new { source = "en", en = english.Summary(), ptBR = portuguese?.Summary() },
-            observed = new {
-                distinctGameplayEvents = (int?)null,
-                reason = "no-event-ids-in-presentation-logs",
-                sessions = CoverageSessions.Read(logs, game, Sessions)
-            }
+            observed = CoverageSessions.Read(logs, game, Sessions, db)
         };
     }
 
@@ -78,10 +74,10 @@ internal sealed class ArkhamCoverage {
 
             ## Evidência das sessões
 
-            | Jogo | Log | Registros de apresentação de gameplay |
-            |---|---|---:|
+            | Jogo | Log | Apresentações | Sem marcador | Ambíguas | IDs distintos no catálogo |
+            |---|---|---:|---:|---:|---:|
             {Sessions}
-            Os logs registram ativações repetíveis sem ID de evento. Contagem de eventos únicos observados permanece desconhecida. Uma sessão sem log não produz uma linha. Estes números não medem porcentagem da campanha.
+            Cada ID corresponde ao único candidato de uma chave do HUD. Repetições contam uma vez por arquivo nessa coluna. O JSON também deduplica entre sessões do mesmo jogo. O traço indica logs antigos sem marcador. O total de eventos nativos do motor permanece desconhecido. Uma sessão sem log não produz uma linha. Estes números não medem porcentagem da campanha.
             """;
     }
 
@@ -115,7 +111,7 @@ internal sealed class ArkhamCoverage {
             report.Analyze("origins", "steam-243683", 35292, args[4], root, logs),
             report.Analyze("knight", "steam-13250859", 81121, args[5], root, logs)
         ];
-        string json = JsonSerializer.Serialize(new { version = 1, games }, new JsonSerializerOptions { WriteIndented = true });
+        string json = JsonSerializer.Serialize(new { version = 2, games }, new JsonSerializerOptions { WriteIndented = true });
         Directory.CreateDirectory(folder);
         Publish(folder, "events.csv", report.Inventory.ToString());
         Publish(folder, "coverage.md", report.Markdown());
