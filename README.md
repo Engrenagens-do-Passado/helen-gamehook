@@ -2,6 +2,8 @@
 
 ## Arkham accessibility projects
 
+See the [Arkham handoff](docs/arkham-handoff.md) for verified results, open issues and coordination across the four mods.
+
 Clone all four adapters at their pinned commits. Use a new directory for this layout. Back up any existing work before migrating from the former embedded Asylum folder.
 
 ~~~sh
