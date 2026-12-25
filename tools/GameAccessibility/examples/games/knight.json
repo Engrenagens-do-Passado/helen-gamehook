@@ -166,7 +166,7 @@
           "status": "partial",
           "implementation": "mod",
           "fixed": true,
-          "note": "Apenas no painel de falas reconhecidas em 1280x720 com legendas nativas em inglês ligadas. Nomes do HUD em inglês. Onze falas confirmadas na lanchonete. Duas delas ocupam duas linhas no HUD original."
+          "note": "Requer janela de 1280x720 ou 1920x1080 e legendas nativas em inglês ligadas. O painel de gameplay usa o nome visível em inglês. Doze falas distintas foram confirmadas na lanchonete somando as duas resoluções."
         },
         "text.speaker_names": {
           "status": "supported",
@@ -195,7 +195,7 @@
           },
           "requiresRestart": true,
           "adjustableDuringGameplay": false,
-          "note": "Apenas no painel de falas reconhecidas em 1280x720 com legendas nativas em inglês ligadas. Nomes do HUD em inglês. Onze falas confirmadas na lanchonete. Duas delas ocupam duas linhas no HUD original."
+          "note": "Requer janela de 1280x720 ou 1920x1080 e legendas nativas em inglês ligadas. O painel de gameplay usa o nome visível em inglês. Doze falas distintas foram confirmadas na lanchonete somando as duas resoluções."
         },
         "text.speaker_colors": {
           "status": "supported",
@@ -224,7 +224,7 @@
           },
           "requiresRestart": true,
           "adjustableDuringGameplay": false,
-          "note": "Apenas no painel de falas reconhecidas em 1280x720 com legendas nativas em inglês ligadas. Nomes do HUD em inglês. Onze falas confirmadas na lanchonete. Duas delas ocupam duas linhas no HUD original.",
+          "note": "Requer janela de 1280x720 ou 1920x1080 e legendas nativas em inglês ligadas. O painel de gameplay usa o nome visível em inglês. Doze falas distintas foram confirmadas na lanchonete somando as duas resoluções.",
           "dependencies": [
             {
               "feature": "text.speaker_names",
@@ -259,7 +259,7 @@
           },
           "requiresRestart": true,
           "adjustableDuringGameplay": false,
-          "note": "Apenas no painel de falas reconhecidas em 1280x720 com legendas nativas em inglês ligadas. Nomes do HUD em inglês. Onze falas confirmadas na lanchonete. Duas delas ocupam duas linhas no HUD original."
+          "note": "Requer janela de 1280x720 ou 1920x1080 e legendas nativas em inglês ligadas. O painel de gameplay usa o nome visível em inglês. Doze falas distintas foram confirmadas na lanchonete somando as duas resoluções."
         },
         "text.subtitle_language": {
           "status": "partial",
@@ -288,7 +288,7 @@
           },
           "requiresRestart": true,
           "adjustableDuringGameplay": false,
-          "note": "Apenas no painel de falas reconhecidas em 1280x720 com legendas nativas em inglês ligadas. Nomes do HUD em inglês. Onze falas confirmadas na lanchonete. Duas delas ocupam duas linhas no HUD original."
+          "note": "Requer janela de 1280x720 ou 1920x1080 e legendas nativas em inglês ligadas. O painel de gameplay usa o nome visível em inglês. Doze falas distintas foram confirmadas na lanchonete somando as duas resoluções."
         },
         "text.subtitle_size": {
           "status": "supported",
@@ -332,7 +332,7 @@
           },
           "requiresRestart": true,
           "adjustableDuringGameplay": false,
-          "note": "Apenas no painel de falas reconhecidas em 1280x720 com legendas nativas em inglês ligadas. Nomes do HUD em inglês. Onze falas confirmadas na lanchonete. Duas delas ocupam duas linhas no HUD original."
+          "note": "Requer janela de 1280x720 ou 1920x1080 e legendas nativas em inglês ligadas. O painel de gameplay usa o nome visível em inglês. Doze falas distintas foram confirmadas na lanchonete somando as duas resoluções."
         }
       }
     }
