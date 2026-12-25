@@ -63,6 +63,29 @@ internal sealed class ArkhamPackage {
         return null;
     }
 
+    /// @brief Separate local classes from imports when inventorying visual effects. Class defaults are templates.
+    internal void AuditVisuals(VisualAudit audit, string file) {
+        int count = Exports.Length / 72;
+        for (int i = 0; i < count; ++i) {
+            int reference = Word(Exports, i * 72);
+            if (reference == 0) { continue; }
+            if (reference > count || reference < -Imports.Length / 28) {
+                throw new InvalidDataException("Visual audit encountered an invalid class reference");
+            }
+            string type = reference < 0 ? ClassAt(i) : Names[Word(Exports, (reference - 1) * 72 + 12)];
+            if (!VisualAudit.Includes(type)) { continue; }
+            string name = Names[Word(Exports, i * 72 + 12)];
+            if (name.StartsWith("Default__", StringComparison.Ordinal)) { continue; }
+            int outer = Word(Exports, i * 72 + 8);
+            if (outer > count || outer < -Imports.Length / 28) {
+                throw new InvalidDataException("Visual audit encountered an invalid owner reference");
+            }
+            string owner = outer > 0 ? Names[Word(Exports, (outer - 1) * 72 + 12)] : "";
+            if (owner.StartsWith("Default__", StringComparison.Ordinal)) { continue; }
+            audit.Record(file, i + 1, type, name, owner);
+        }
+    }
+
     /// @brief Fetch an object's serialized data, using its own byte range instead of adjacent records.
     byte[] Payload(int index) => Archive.Read(Word(Exports, index * 72 + 40), Word(Exports, index * 72 + 36));
 

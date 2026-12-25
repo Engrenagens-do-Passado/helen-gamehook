@@ -60,3 +60,25 @@ A entrada é uma cópia local do catálogo de evidências do Asylum GOTY PC 576/
 ## Verificação
 
 Execute `dotnet run --project C:\dev\helenhook\tools\HelenCaptions\tests\Checks\Checks.csproj -c Release -- <pasta-temporária-existente> C:\dev\helenhook\tools\HelenCaptions\output\asylum-int.db` com a pasta temporária reservada para o teste. O segundo argumento é opcional. O teste C++ em `C:\dev\helenhook\tools\HelenCaptions\tests\Win32\CheckAsylum.cpp` usa o SDK do Windows, compilação x86 e a biblioteca winsqlite3. Recebe o caminho do banco como argumento. Ele valida o formato SQLite e as consultas fora do jogo. A compatibilidade desse leitor com Proton ainda precisa de teste.
+
+
+## Inspecionar tremores de câmera e pistas de efeitos luminosos
+
+Os dois importadores oferecem a opção independente `--audit-visuals`. Ela lê os pacotes locais e grava um JSON novo fora da instalação. Dispensa banco de falas, serviços, inferência e execução do jogo. Compile em Release com .NET 10 e configure `DemakeHarnessRoot` para o leitor Unreal3. Exemplo no PowerShell a partir da raiz da solução HelenCaptions, com os caminhos de entrada e a pasta privada de saída fornecidos pelo desenvolvedor.
+
+~~~powershell
+dotnet run -c Release --project importers/Asylum -- --audit-visuals $bmGameAsylum "$saida/asylum.json"
+foreach ($game in 'city','origins','knight') {
+    dotnet run -c Release --project importers/Arkham -- --audit-visuals $game $steamapps "$saida/$game.json"
+}
+dotnet run -c Release --project tests/Checks -- --audit-visuals $pastaTemporariaVazia
+~~~
+
+O Asylum verifica o script original GOTY e 701 mapas. Os demais usam o inventário de pacotes base e a versão Steam do importador de falas. O escopo varia entre títulos. Cada referência combina o pacote e o índice de exportação a partir de 1. Mantenha o relatório local e regenere a partir dos assets da própria instalação.
+
+- `RSeqAct_CameraShake` registra objetos de sequência. Um objeto pode ser acionado nenhuma ou várias vezes.
+- `RBMScreenShakeModifier` identifica objetos do modificador. Os objetos padrão e seus filhos diretos são excluídos. Vibração de controle e animação de HUD ficam fora dessas duas categorias.
+- `camera.function.*` e `weapon.function.*` identificam declarações por classe proprietária. A existência de uma função não garante que seja possível aplicar um ajuste global.
+- `Material.name.*` e `ParticleSystem.name.*` são pistas lexicais para revisão. Não medem luminância, frequência ou área de flashes. A ausência de pistas deixa o efeito desconhecido.
+
+O comando não altera a câmera ou a imagem. Os resultados não habilitam recursos no manifesto de acessibilidade. É preciso medir a cena no jogo antes e depois da mudança para verificar o efeito.

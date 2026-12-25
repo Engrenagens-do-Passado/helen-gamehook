@@ -3,11 +3,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-if (args.Length < 3) {
+if (args.Length < 3 && args.FirstOrDefault() != "--audit-visuals") {
     Console.Error.WriteLine("Usage: Asylum <BmGame> <English audit JSON> <new database> [--coverage new-report.json] [--accessible] [--export new-directory]");
     return 2;
 }
 try {
+    if (args is ["--audit-visuals", ..]) { return AsylumVisualAudit.Run(args); }
     bool accessible = false;
     string? export = null;
     string? coveragePath = null;

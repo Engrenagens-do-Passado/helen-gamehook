@@ -22,6 +22,10 @@ internal static class Checks {
 
     /// @brief Create a clean test database per invocation and optionally check a real import in read-only mode.
     static int Main(string[] args) {
+        if (args is ["--audit-visuals", string scratch]) {
+            VisualAuditChecks.Verify(scratch);
+            return 0;
+        }
         if (args is ["--coverage", string directory]) {
             CoverageChecks.Verify(directory);
             return 0;

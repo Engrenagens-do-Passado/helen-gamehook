@@ -4,6 +4,7 @@
     <DemakeHarnessRoot Condition="'$(DemakeHarnessRoot)' == ''">$(MSBuildThisFileDirectory)../../../../../helprojs/demake-harness</DemakeHarnessRoot>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Arkham/VisualAudit.cs" Link="VisualAudit.cs" />
     <ProjectReference Include="../../src/HelenCaptions/HelenCaptions.csproj" />
     <ProjectReference Include="$(DemakeHarnessRoot)/src/Unreal3/Unreal3.csproj" />
   </ItemGroup>

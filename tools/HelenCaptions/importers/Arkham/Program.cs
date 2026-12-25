@@ -14,6 +14,7 @@ internal static class Program {
 
     /// @brief Select the installed game and publish the database only after the package census agrees.
     static int Run(string[] args) {
+        if (args is ["--audit-visuals", ..]) { return ArkhamVisualAudit.Run(args); }
         if (args is ["--audit-gaps", ..]) { return GapAudit.Run(args); }
         if (args is ["--audit-asylum-gaps", ..]) { return AsylumGapAudit.Run(args); }
         if (args is ["--coverage", ..]) {

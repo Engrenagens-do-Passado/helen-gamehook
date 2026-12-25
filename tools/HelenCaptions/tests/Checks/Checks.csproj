@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../importers/Arkham/VisualAudit.cs" Link="VisualAudit.cs" />
     <ProjectReference Include="../../src/HelenCaptions/HelenCaptions.csproj" />
   </ItemGroup>
 </Project>
