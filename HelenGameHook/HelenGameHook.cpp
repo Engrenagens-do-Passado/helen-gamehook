@@ -782,7 +782,7 @@ namespace
                     loaded.BuildDirectory / L"captions.db", 2, g_command_dispatcher->TryGetInt("city.captionLanguage").value(),
                     presentation, helen::OriginsCaptions::Edition::City3718300);
                 if (g_command_dispatcher->TryGetInt("city.remaster") == 1) {
-                    g_city_menu = std::make_unique<helen::CityRemasterMenu>(*g_origins_captions,
+                    g_city_menu = std::make_unique<helen::CityRemasterMenu>(*g_origins_captions, *g_command_dispatcher,
                         g_command_dispatcher->TryGetInt("city.size").value(),
                         g_command_dispatcher->TryGetInt("city.background").value(),
                         g_command_dispatcher->TryGetInt("city.names").value() == 1,
