@@ -18,7 +18,7 @@ using PUNICODE_STRING = _UNICODE_STRING*;
 namespace helen
 {
     /**
-     * @brief Installs process-local loader hooks that observe Batman loader requests for Bink DLL names.
+     * @brief Installs process-local loader hooks that observe requests for supported Bink DLL names.
      *
      * The hook set only owns the importing module's loader import slots. It does not patch the
      * system loader, and it does not replace the Bink DLLs on disk. When the deep-routing flag is

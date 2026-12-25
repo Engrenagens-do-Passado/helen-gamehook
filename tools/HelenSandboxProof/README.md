@@ -3,6 +3,35 @@
 This standalone development fixture is not used by HelenGameHook or Batman.
 No JavaScript engine is included and no sandbox-security claim is made yet.
 
+## Opt-in Winsock API-call trace - 2026-09-21
+
+`HELEN_PROOF_WINSOCK_CALL_TRACE=1` selects a bounded initial-thread hardware
+breakpoint trace for Hostile with both SupervisorPlatform and WorkerPlatform
+set to x64. Invoke Test-SandboxProof.ps1 through Invoke-BatmanConsoleTool.ps1
+with a fresh output directory. The fixture signals readiness immediately before
+WSAStartup; the supervisor records its entry/return and NtOpenKey/NtOpenKeyEx
+calls made in that interval. It changes no capabilities, ACLs, API results or
+instructions. Unsupported architectures and incomplete captures fail explicitly.
+
+The observed NtOpenKeyEx call is denied on the machine registry root before
+WSAStartup returns 10107. Full evidence and the failed earlier arming experiment
+are in the [investigation](../../docs/batman-winsock-investigation.md).
+Trace stderr intentionally fails strict acceptance. Neither a successful capture
+nor this startup denial constitutes a passing network connection test.
+
+## Winsock diagnostic refresh - 2026-09-21
+
+The clean fresh run at `output/migration-network-final-20260921-a` remains
+Blocked at WSAStartup 10107, with twelve passing denials and recovered cleanup.
+`HELEN_PROOF_NETWORK_TRACE=1` now also compares a read-only machine Winsock
+catalog open in the trusted control and a separate restricted worker. The
+existing debugger still requires matched x64 supervisor/worker architectures.
+The measured catalog result is control success and restricted error 5. It does
+not identify the failing call inside WSAStartup. Trace stderr deliberately makes
+diagnostic runs Fail rather than acceptance evidence. See the
+[investigation](../../docs/batman-winsock-investigation.md) for exact artifacts,
+cleanup verification and remaining boundaries. No isolation policy is changed.
+
 ## Latest checkpoint: Astra review remediation
 
 The independent Astra medium review is archived at

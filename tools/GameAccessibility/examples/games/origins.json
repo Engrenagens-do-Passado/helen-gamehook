@@ -1,0 +1,295 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "reviewedAt": "2026-12-23",
+  "platform": "windows",
+  "provenance": "observed",
+  "gameId": "batman-arkham-origins",
+  "title": "Batman Arkham Origins",
+  "build": "steam-243683",
+  "sources": [
+    "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+    "repo:games/HelenBatmanOrigins/README.md",
+    "repo:output/origins-243683/blackgate-pt-br.log"
+  ],
+  "features": {
+    "text.subtitles": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "Ative as legendas do jogo para o HUD enviar as falas. O mod não controla essa opção."
+    },
+    "text.speaker_names": {
+      "status": "partial",
+      "implementation": "native",
+      "note": "O HUD em inglês incluiu o nome em Blackgate."
+    }
+  },
+  "overrides": [
+    {
+      "when": {
+        "mods": [
+          "helenhook-origins-pack03"
+        ],
+        "languages": [
+          "en"
+        ],
+        "modes": [
+          "single_player"
+        ]
+      },
+      "features": {
+        "text.subtitle_language": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "origins.captionLanguage",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              1,
+              2
+            ],
+            "default": 1
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": "pt-BR",
+                "native": 1
+              },
+              {
+                "intent": "en",
+                "native": 2
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Escopo de diálogos do HUD. O pacote usa HUD inglês, legenda nativa ligada e vozes inglesas. Correspondências ambíguas continuam no original."
+        },
+        "text.speaker_names": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "fixed": true,
+          "note": "Nome quando conhecido. Somente as falas reconhecidas pelo painel."
+        },
+        "text.speaker_colors": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "fixed": true
+        },
+        "text.subtitle_opacity": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "fixed": 0.75
+        }
+      }
+    },
+    {
+      "when": {
+        "modes": [
+          "single_player"
+        ],
+        "languages": [
+          "en"
+        ],
+        "mods": [
+          "batman-origins-subtitles-v4"
+        ]
+      },
+      "features": {
+        "text.speaker_names": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "origins.names",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              0,
+              1
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": true,
+                "native": 1
+              },
+              {
+                "intent": false,
+                "native": 0
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Diálogos reconhecidos pelo painel. O jogo precisa enviar as legendas nativas em inglês.",
+          "sources": [
+            "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+            "repo:games/HelenBatmanOrigins/stage_origins.py"
+          ]
+        },
+        "text.speaker_colors": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "origins.colors",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              0,
+              1
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": true,
+                "native": 1
+              },
+              {
+                "intent": false,
+                "native": 0
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Diálogos reconhecidos pelo painel. O jogo precisa enviar as legendas nativas em inglês.",
+          "dependencies": [
+            {
+              "feature": "text.speaker_names",
+              "equals": true
+            }
+          ],
+          "sources": [
+            "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+            "repo:games/HelenBatmanOrigins/stage_origins.py"
+          ]
+        },
+        "text.subtitle_opacity": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "origins.background",
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 4,
+            "step": 1,
+            "unit": "level"
+          },
+          "mapping": {
+            "kind": "piecewise",
+            "points": [
+              {
+                "intent": 0,
+                "native": 0
+              },
+              {
+                "intent": 1,
+                "native": 4
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Diálogos reconhecidos pelo painel. O jogo precisa enviar as legendas nativas em inglês.",
+          "sources": [
+            "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+            "repo:games/HelenBatmanOrigins/stage_origins.py"
+          ]
+        },
+        "text.subtitle_language": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "origins.captionLanguage",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              1,
+              2
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": "pt-BR",
+                "native": 1
+              },
+              {
+                "intent": "en",
+                "native": 2
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Diálogos reconhecidos pelo painel. O jogo precisa enviar as legendas nativas em inglês.",
+          "sources": [
+            "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+            "repo:games/HelenBatmanOrigins/stage_origins.py"
+          ]
+        },
+        "text.subtitle_size": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "origins.size",
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 5,
+            "step": 1
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": "small",
+                "native": 0
+              },
+              {
+                "intent": "medium",
+                "native": 1
+              },
+              {
+                "intent": "large",
+                "native": 2
+              },
+              {
+                "intent": "x_large",
+                "native": 3
+              },
+              {
+                "intent": "xx_large",
+                "native": 4
+              },
+              {
+                "intent": "xxx_large",
+                "native": 5
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Diálogos reconhecidos pelo painel. O jogo precisa enviar as legendas nativas em inglês.",
+          "sources": [
+            "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+            "repo:games/HelenBatmanOrigins/stage_origins.py"
+          ]
+        }
+      }
+    }
+  ]
+}

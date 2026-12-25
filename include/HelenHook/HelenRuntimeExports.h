@@ -18,6 +18,10 @@ extern "C" __declspec(dllimport) BOOL __stdcall HelenInitialize();
 extern "C" __declspec(dllimport) BOOL __stdcall HelenArmEntryBootstrap(const void* reserved);
 /** @brief Queries the terminal entry-bootstrap result; never launches, retries or waits for initialization. */
 extern "C" __declspec(dllimport) BOOL __stdcall HelenEntryBootstrapSucceeded();
+#if defined(HELEN_CITY_DIRECT_INPUT)
+/** @brief Bind the City subtitle wrappers once the game's first DirectInput8Create has been reached. */
+extern "C" __declspec(dllimport) BOOL __stdcall HelenInitializeCitySubtitles() noexcept;
+#endif
 #endif
 
 #if defined(HELEN_ENABLE_STARTUP_HOOKS)

@@ -1,0 +1,17 @@
+# Owner-thread native handoff
+
+> Execute inline on main with TDD under the approved Batman migration architecture; no installation or commit.
+
+**Goal:** Transfer one already-native-approved numeric operation from the supervisor to a bound owning thread without making that thread wait on IPC or a mutex.
+
+**Design:** `OwnerThreadHandoff` is constructed on the owner thread and binds one distinct submitting thread. It retains one copied `NativeEventPacket` until the submitter consumes completion. Atomic phases transfer ownership of packet/error storage: Idle, Writing, Pending, Running, Completing, Complete. Only Pending can be cancelled before execution. The owner calls `Pump(currentGeneration, operation)` from a stable native entry; stale generations and closed pending work complete as cancelled without calling the operation. `OwnerThreadOperation::Execute` is native-only and must encompass its own preflight, mutation and verification. Exceptions are preserved in completion, not converted to success. No script can supply an operation object or function pointer.
+
+Completion carries original event/ticket/generation and Applied, Cancelled or Failed status. Applied means the supplied native operation returned successfully, not independent proof of graphics readback; that remains its implementation's responsibility. Tickets are strictly increasing, preventing reuse after completion. One unread completion occupies the entire capacity. The auto-reset completion event is a wake-up hint; consumers check completion state after every wake, including close notifications. Closing is sticky and cancels pending work; an already admitted Running operation may finish. Owner/submitting threads must be stopped and joined before destruction.
+
+- [x] Add real two-thread tests for copied payload/owner execution, no execution before Pump, exact unread capacity, event/ticket preservation, cancellation before Pump, stale generation, operation exception, close, replay and wrong-thread refusal. Test waits are synchronization only, not runtime polling/timers.
+- [x] Add one-class-per-file operation/completion/handoff types and CMake test target. Use fixed packet storage, lock-free atomic phase transitions and existing RAII handle ownership. No game-thread mutex/IPC wait, allocation-dependent queue or generic script-native-call API.
+- [x] Run the target on Win32 and x64; verify interleaved close/cancel and repeated handoffs. Preserve existing mailbox/worker behavior because this primitive is not wired into activation until its target binding and lifecycle integration are established.
+
+The missing handoff header first prevented the new contract test from building. The implemented target passed 100 synchronized repetitions on both Win32 (`output/native-mailbox-win32-a`) and x64 (`output/script-source-green-a/build`). Tests additionally reject zero pump generations before claiming work, cancel pending close without owner pumping, and preserve a Running operation's successful completion when the submitter concurrently closes the queue. These are bounded scheduling cases, not an exhaustive concurrency proof.
+
+Integration still requires supervisor-side proposal routing, native approval for graphics recipes, startup snapshot capture before worker readiness waits, owner-thread pumping, native transaction/readback and menu publication. This primitive alone does not enable graphics application or replace any installed backend.

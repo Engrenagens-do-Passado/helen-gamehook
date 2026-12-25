@@ -5,6 +5,7 @@
 #include <memory>
 #include <mutex>
 #include <set>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,7 @@
 
 namespace helen {
 class FileWriteRoutingTransaction;
+class IniValueEdit;
 
 /**
  * @brief Owns one fresh session of exact-file write routes and mediates native Win32 opens and attributes.
@@ -235,8 +237,8 @@ class FileWriteRoutingService {
 
     friend class FileWriteRoutingTransaction;
 
-    /** @brief Copies verified current originals to their session overlays while the transaction lock is held. */
-    bool SynchronizeRoutes(const std::vector<std::wstring> &route_keys, DWORD &error);
+    /** @brief Synchronizes verified originals under the transaction lock; a nonempty selection stages only those committed INI assignments and preserves unrelated session values. */
+    bool SynchronizeRoutes(const std::vector<std::wstring> &route_keys, DWORD &error, std::span<const IniValueEdit> edits = {});
 
     /** @brief Latches routes failed so future protected operations fail closed. */
     void LatchRoutesFailed(const std::vector<std::wstring> &route_keys);

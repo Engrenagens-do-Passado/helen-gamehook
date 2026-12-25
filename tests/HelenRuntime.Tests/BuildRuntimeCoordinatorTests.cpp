@@ -1,5 +1,3 @@
-#include <HelenHook/BatmanGraphicsConfigService.h>
-#include <HelenHook/BatmanDisplayModeService.h>
 #include <HelenHook/BuildRuntimeCoordinator.h>
 #include <HelenHook/CommandDefinition.h>
 #include <HelenHook/CommandDispatcher.h>
@@ -155,9 +153,6 @@ namespace
         command.Id = "applySavedSubtitleSize";
         command.Name = "Apply Saved Subtitle Size";
 
-        helen::CommandStepDefinition load_step;
-        load_step.Kind = "load-batman-subtitle-size-into-config";
-        command.Steps.push_back(load_step);
 
         helen::CommandStepDefinition run_step;
         run_step.Kind = "run-command";
@@ -177,9 +172,6 @@ namespace
         command.Id = "failObserverCommand";
         command.Name = "Fail Observer Command";
 
-        helen::CommandStepDefinition persist_step;
-        persist_step.Kind = "apply-batman-subtitle-size-config";
-        command.Steps.push_back(persist_step);
 
         helen::CommandStepDefinition failing_step;
         failing_step.Kind = "set-live-double";
@@ -319,9 +311,7 @@ namespace
         const std::filesystem::path graphics_ini_path =
             CreateTemporaryBatmanGraphicsIniPath().parent_path() / "Task3Transactions" / "BmEngine.ini";
         const std::filesystem::path graphics_test_directory = graphics_ini_path.parent_path();
-        helen::BatmanDisplayModeService display_mode_service;
-        helen::BatmanGraphicsConfigService graphics_config_service(graphics_ini_path, display_mode_service);
-        helen::CommandExecutor executor(dispatcher, runtime_values, graphics_config_service);
+        helen::CommandExecutor executor(dispatcher, runtime_values);
         Expect(executor.RegisterCommand(CreateApplySubtitleSizeCommand("applySubtitleSize")), "Failed to register the successful observer command.");
         Expect(executor.RegisterCommand(CreateFailingObserverCommand()), "Failed to register the failing observer command.");
 
@@ -352,7 +342,7 @@ namespace
             const std::optional<int> failed_command_config = dispatcher.TryGetInt("ui.subtitleSize");
             Expect(failed_command_config.has_value() && *failed_command_config == 2, "Coordinator did not apply the observer config update before optional command failure.");
             const std::string persisted_command_config = ReadAllText(graphics_ini_path);
-            Expect(persisted_command_config.find("ConsoleFontSize=7") != std::string::npos, "Optional command did not persist the coordinator-updated config before failing.");
+            Expect(persisted_command_config.find("ConsoleFontSize=6") != std::string::npos, "Generic observer command changed an unrelated INI.");
             const std::optional<double> failed_command_slot_value = runtime_values.TryGetDouble("subtitle.scale");
             Expect(failed_command_slot_value.has_value() && std::fabs(*failed_command_slot_value - 1.5) < 0.001, "Failed observer command changed the runtime slot unexpectedly.");
 
@@ -480,11 +470,7 @@ namespace
 
         helen::RuntimeValueStore runtime_values;
         Expect(runtime_values.RegisterSlot(CreateSubtitleScaleSlot()), "Failed to register the coordinator command sentinel slot.");
-        helen::BatmanDisplayModeService display_mode_service;
-        helen::BatmanGraphicsConfigService graphics_config_service(
-            std::filesystem::temp_directory_path() / "HelenRuntimeTests" / "CoordinatorDynamic" / "BmEngine.ini",
-            display_mode_service);
-        helen::CommandExecutor executor(dispatcher, runtime_values, graphics_config_service);
+        helen::CommandExecutor executor(dispatcher, runtime_values);
         Expect(executor.RegisterCommand(CreateApplySubtitleSizeCommand("mustNotRun")), "Failed to register the coordinator command sentinel.");
 
         helen::MemoryStateObserverDefinition observer_definition =
@@ -549,23 +535,17 @@ namespace
         helen::CommandDispatcher dispatcher;
         dispatcher.RegisterConfigInt("dynamic.result", 17);
         helen::RuntimeValueStore runtime_values;
-        helen::BatmanDisplayModeService display_mode_service;
-        helen::BatmanGraphicsConfigService graphics_config_service(
-            std::filesystem::temp_directory_path() / "HelenRuntimeTests" / "CoordinatorDynamicFailure" / "BmEngine.ini",
-            display_mode_service);
-        helen::CommandExecutor executor(dispatcher, runtime_values, graphics_config_service);
+        helen::CommandExecutor executor(dispatcher, runtime_values);
 
         try
         {
             ConfigureCoordinatorDynamicCarrier(candidate_address, 4700);
-            helen::BuildRuntimeCoordinator missing_provider_coordinator(
-                {},
-                { CreateCoordinatorDynamicObserver(page_address, page_address + page_size) },
-                dispatcher,
-                executor,
-                {});
-            Expect(missing_provider_coordinator.PollStateObserversOnce(), "Missing coordinator provider poll unexpectedly failed.");
-            Expect(ReadInt32(candidate_address) == 4899, "Missing coordinator provider did not write the observer failure response.");
+            bool missing_provider_rejected = false;
+            try {
+                helen::BuildRuntimeCoordinator missing_provider_coordinator(
+                    {}, { CreateCoordinatorDynamicObserver(page_address, page_address + page_size) }, dispatcher, executor, {});
+            } catch (const std::invalid_argument&) { missing_provider_rejected = true; }
+            Expect(missing_provider_rejected && ReadInt32(candidate_address) == 4700, "Missing provider was admitted or changed its carrier.");
 
             ConfigureCoordinatorDynamicCarrier(candidate_address, 4700);
             helen::BuildRuntimeCoordinator absent_result_coordinator(
@@ -630,7 +610,7 @@ void RunBuildRuntimeCoordinatorTests()
 
     helen::CommandDispatcher dispatcher;
     dispatcher.RegisterConfigInt("ui.subtitleSize", 1);
-    Expect(dispatcher.TrySetInt("ui.subtitleSize", 0), "Failed to seed the saved subtitle size config.");
+    Expect(dispatcher.TrySetInt("ui.subtitleSize", 4), "Failed to seed the saved subtitle size config.");
 
     helen::RuntimeValueStore runtime_values;
     Expect(runtime_values.RegisterSlot(CreateSubtitleScaleSlot()), "Failed to register the subtitle scale runtime slot.");
@@ -640,9 +620,7 @@ void RunBuildRuntimeCoordinatorTests()
     WriteAllText(batman_engine_ini_path, "[SystemSettings]\r\nFullscreen=False\r\n");
     WriteAllText(batman_game_ini_path, "[Engine.HUD]\r\nConsoleFontSize=9\r\n");
 
-    helen::BatmanDisplayModeService display_mode_service;
-    helen::BatmanGraphicsConfigService graphics_config_service(batman_engine_ini_path, display_mode_service);
-    helen::CommandExecutor executor(dispatcher, runtime_values, graphics_config_service);
+    helen::CommandExecutor executor(dispatcher, runtime_values);
     Expect(executor.RegisterCommand(CreateApplySubtitleSizeCommand("applySubtitleSize")), "Failed to register applySubtitleSize.");
     Expect(executor.RegisterCommand(CreateApplySavedSubtitleSizeCommand()), "Failed to register applySavedSubtitleSize.");
 
@@ -657,7 +635,7 @@ void RunBuildRuntimeCoordinatorTests()
         Expect(coordinator.Start(), "Build runtime coordinator failed to start.");
 
         const std::optional<int> startup_mirror_value = dispatcher.TryGetInt("ui.subtitleSize");
-        Expect(startup_mirror_value.has_value() && *startup_mirror_value == 4, "Startup commands did not mirror the INI-backed subtitle size into config.");
+        Expect(startup_mirror_value.has_value() && *startup_mirror_value == 4, "Startup commands changed the preloaded config value.");
 
         std::optional<double> slot_value = runtime_values.TryGetDouble("subtitle.scale");
         Expect(slot_value.has_value(), "Startup command removed the subtitle scale slot.");

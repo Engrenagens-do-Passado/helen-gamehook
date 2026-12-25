@@ -4,17 +4,30 @@
 #include "RestrictedWorkerLauncher.h"
 #include "LocalCapabilityPipe.h"
 #include "WorkerStartupTrace.h"
+#include "WorkerWinsockTrace.h"
 #include <iostream>
 #include <system_error>
 namespace helen::sandbox::tests {
     /** @brief OS-denial tests use generated data and the same operation as an unrestricted positive control. */
     class HostileTests {
+        /** @brief Records a separate catalog-read control and restricted result for opt-in diagnosis; this does not change network acceptance or prove WSAStartup's internal failure cause. */
+        static void TraceWinsockCatalog(RestrictedWorkerLauncher& launcher,const std::filesystem::path& image) {
+            const DWORD control=NativeHostileProbe::Run(L"winsock-catalog-read",L"");
+            if (control!=ERROR_SUCCESS) { throw std::runtime_error("Winsock catalog diagnostic control failed: "+std::to_string(control)); }
+            WorkerProcess worker=launcher.Launch(image,L"hostile|winsock-catalog-read|");
+            worker.Resume();
+            const DWORD result=worker.Wait(5000);
+            std::cerr << "WINSOCK_CATALOG_READ positive_control=" << control << " restricted=" << result << '\n';
+        }
         /** @brief Requires a reachable loopback control and reports Winsock initialization failure as blocked coverage. */
         static bool Network(RestrictedWorkerLauncher& launcher,const std::filesystem::path& image) {
             LoopbackEndpoint endpoint;
             if (NativeHostileProbe::Run(L"network",endpoint.GetPort())!=0) { throw std::runtime_error("Network positive control cannot connect"); }
-            auto worker=launcher.Launch(image,L"hostile|network|"+endpoint.GetPort());
-            if (GetEnvironmentVariableW(L"HELEN_PROOF_NETWORK_TRACE",nullptr,0)!=0) { WorkerStartupTrace::Run(worker); }
+            if (GetEnvironmentVariableW(L"HELEN_PROOF_NETWORK_TRACE",nullptr,0)!=0) { TraceWinsockCatalog(launcher,image); }
+            const bool callTrace=GetEnvironmentVariableW(L"HELEN_PROOF_WINSOCK_CALL_TRACE",nullptr,0)!=0;
+            auto worker=launcher.Launch(image,(callTrace?L"hostile|network-call-trace|":L"hostile|network|")+endpoint.GetPort());
+            if (GetEnvironmentVariableW(L"HELEN_PROOF_WINSOCK_CALL_TRACE",nullptr,0)!=0) { WorkerWinsockTrace::Run(worker); }
+            else if (GetEnvironmentVariableW(L"HELEN_PROOF_NETWORK_TRACE",nullptr,0)!=0) { WorkerStartupTrace::Run(worker); }
             else { worker.Resume(); }
             const DWORD result=worker.Wait(5000);
             if (result==(0x40000000U|WSASYSCALLFAILURE)) {

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Generic x86 recipe implementation only: pack files supply all game identities, fields and addresses. No fixtures are compiled here. -->
+  <ItemGroup>
+    <ClCompile Include="$(MSBuildThisFileDirectory)ConfigPayloadField.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)EngineConfigFileBinding.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)FullStateIniProposal.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)GraphicsRecipeAssets.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)GraphicsTransactionPolicy.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)Int32PayloadLayout.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)MainImageCodeBinding.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)MainImagePayloadBinding.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)MainImageThreadBinding.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)MainImageWideStringBinding.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)NativeWindowIdentity.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)NumericStateCodec.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)NumericStateField.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)NumericStateProjection.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)OwnedX86GraphicsTransaction.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86AnchoredResize.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86ConfigCacheAccess.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86ConfigCacheReader.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86ConfigCacheReload.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86CountedWideStringBinding.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86DisplayApplication.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86GraphicsCapture.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86GraphicsTransaction.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86GraphicsTransactionFactory.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86MainImagePointerBinding.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86NoSavePayloadApply.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86OwnerInt32Binding.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86PayloadApplication.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86RefreshActivation.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86RefreshDecisionBridge.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86RefreshDefinition.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86RefreshInvocation.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86RefreshStartupHook.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86RefreshStartupPlan.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86RendererBinding.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86RendererVsync.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86RenderingFlush.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86ReturnChain.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86SessionConfig.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86SessionPayloadApply.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86SingleObjectBinding.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86ViewportBinding.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86ViewportRefresh.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86ViewportResize.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86VtableBinding.cpp" />
+    <ClCompile Include="$(MSBuildThisFileDirectory)X86WindowObjectBinding.cpp" />
+  </ItemGroup>
+</Project>

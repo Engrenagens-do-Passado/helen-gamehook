@@ -1,0 +1,15 @@
+# Fixed no-save payload Apply
+
+Extract the legacy `void __thiscall(void*, const void*, int)` call into native-only `X86NoSavePayloadApply`. Descriptor has exactly `entry`, `receiver` (`rva`, `byteSize`) and `payloadBytes`. Approved receiver storage must be wholly writable ordinary main-image data; payload length is exact and bounded. The save argument is always zero and cannot be selected by the worker or caller. Require construction-thread and native engine-thread identity, exact entry bytes, and post-call thread checks. Parse-only construction rejects x64 but does not call engine code.
+
+- [x] Add real owned ABI fixture verifying receiver, payload bytes and save=0, plus truncated/oversized input, wrong thread, invalid code/receiver and x64 refusal; observe missing adapter compile failure.
+- [x] Implement strict descriptor parsing, native extent checks and fixed call without fallback/retry or success publication.
+- [x] Run Win32/x64 tests and declare Batman's legacy entry/receiver/payload as pack data. Keep actual game activation and complete transaction verification separate.
+
+Evidence: initial fixture compilation failed on the absent adapter header. Final Win32/x64 Release tests print `X86_NO_SAVE_PAYLOAD_APPLY_PASS`; Win32 candidate parsing also prints `NO_SAVE_APPLY_CANDIDATE_PARSE_PASS` without executing game code. Tests reject caller-added save flags, invalid payload bounds, read-only receiver storage and thread loss after mutation. Batman descriptor SHA-256: `040D497D4F4A5DB426DFE425313055AC758829709D65AF63DD814293D2591A67`. Its receiver extent includes the legacy owner-state word at +0x2D4; it does not prove object type or all engine accesses. No migrated graphics transaction invokes this adapter yet.
+
+The receiver byte extent is a minimum approved storage range, not proof of object type or lifetime. The enclosing recipe must validate engine state, executable identity, staging, rendering synchronization, post-call payload/effects and unchanged original INI. A zero save argument alone is not proof of no file write.
+
+Integration follow-up: compose actual `MainImagePayloadBinding` capture and `Int32PayloadLayout.Build` with this adapter, then recapture the changed receiver and retain the immutable old snapshot. Add `RequireReady(payload)` to validate the same input/thread/code/receiver requirements without calling the engine, for use before session staging. Apply still revalidates at call time; preflight is not a lifetime guarantee. Missing readiness API compilation failure was observed before implementation.
+
+Follow-up verification passed in both Release architectures. The Win32 fixture now captures `{0,0}`, builds `{23,41}` without source mutation, preflights without invocation, calls once with save=0 and recaptures the actual `{23,41}` receiver payload while the old snapshot remains `{0,0}`. Header/trailing receiver values remain unchanged. Invalid sizes and code/receiver bindings fail readiness checks before invocation. x64 still explicitly refuses the ABI. These owned fixtures do not establish Batman's complete transaction or graphics effects.

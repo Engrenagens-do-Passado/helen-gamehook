@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schemas/preferences.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "preferences": {
+    "camera.shake": {
+      "priority": "required",
+      "value": 0
+    },
+    "video.flash_reduction": true,
+    "audio.mono": {
+      "priority": "optional",
+      "value": true
+    }
+  }
+}

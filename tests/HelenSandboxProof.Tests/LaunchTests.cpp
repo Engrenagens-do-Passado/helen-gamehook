@@ -3,6 +3,7 @@
 #include "WorkerStartupTrace.h"
 #include "BridgeTests.h"
 #include "HostileTests.h"
+#include "PreparedNetworkTests.h"
 #include "LaunchNegativeTests.h"
 #include "CpuBudgetTests.h"
 #include <windows.h>
@@ -17,6 +18,17 @@ int wmain(int argc,wchar_t** argv) {
         try { helen::sandbox::WorkerTokenPolicy::RequireRestricted(GetCurrentProcess(),nullptr); }
         catch (const std::invalid_argument&) { rejected=true; }
         if (!rejected) { throw std::runtime_error("Ordinary process accepted as restricted worker"); }
+        if (argc==4 && std::wstring_view(argv[2])==L"PreparedNetwork") {
+            const std::wstring wideHash(argv[3]);
+            if (wideHash.size()!=64 || wideHash.find_first_not_of(L"0123456789ABCDEF")!=std::wstring::npos) {
+                throw std::invalid_argument("Prepared network fixture requires an uppercase SHA256");
+            }
+            std::string approvedHash;
+            for (const wchar_t symbol : wideHash) { approvedHash.push_back(static_cast<char>(symbol)); }
+            if (!helen::sandbox::tests::PreparedNetworkTests::Run(argv[1],approvedHash)) { return 2; }
+            std::cout << R"({"suite":"PreparedNetwork","outcome":"Pass"})" << '\n';
+            return 0;
+        }
         if (argc==3 && std::wstring_view(argv[2])==L"CleanupHang") {
             helen::sandbox::AppContainerProfile profile;
             helen::sandbox::RestrictedWorkerLauncher launcher(profile);

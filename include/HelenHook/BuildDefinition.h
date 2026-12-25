@@ -7,11 +7,13 @@
 #include <HelenHook/CommandDefinition.h>
 #include <HelenHook/ExternalBindingDefinition.h>
 #include <HelenHook/FileWriteRouteDefinition.h>
+#include <HelenHook/PersistentIniSettingDefinition.h>
 #include <HelenHook/HookDefinition.h>
 #include <HelenHook/MemoryStateObserverDefinition.h>
 #include <HelenHook/RuntimeSlotDefinition.h>
 #include <HelenHook/TextureReplacementDefinition.h>
 #include <HelenHook/VirtualFileDefinition.h>
+#include <HelenHook/X86ExternalInterfaceDefinition.h>
 
 namespace helen
 {
@@ -35,14 +37,20 @@ namespace helen
         std::vector<std::string> StartupCommandIds;
         /** @brief Explicit startup script profile requests; authority and source paths come from separately installed host profiles. */
         std::vector<std::string> StartupScriptIds;
+        /** @brief At most one retained live-worker profile request, mutually exclusive with startup-only workers. */
+        std::vector<std::string> LiveScriptIds;
         /** @brief Canonical relative game paths that the runtime should report as missing when this build is active. */
         std::vector<std::string> MissingPaths;
         /** @brief Exact pack-declared files that receive session write-routing policies at runtime. */
         std::vector<FileWriteRouteDefinition> FileWriteRoutes;
+        /** @brief Pack-owned persistent INI keys, independently approved before native writes and separate from session route ownership. */
+        std::vector<PersistentIniSettingDefinition> PersistentIniSettings;
         /** @brief Virtual file declarations served when this build is active. */
         std::vector<VirtualFileDefinition> VirtualFiles;
         /** @brief External callback bindings available to patched gameplay assets. */
         std::vector<ExternalBindingDefinition> ExternalBindings;
+        /** @brief Optional shared immutable callback layout; bindings and hook activation require separate native admission. */
+        std::shared_ptr<const X86ExternalInterfaceDefinition> ExternalInterface;
         /** @brief Bounded memory observers that mirror live game state into Helen-owned config and commands. */
         std::vector<MemoryStateObserverDefinition> StateObservers;
         /** @brief Live runtime slots declared by hooks.json for blob relocation and command writes. */

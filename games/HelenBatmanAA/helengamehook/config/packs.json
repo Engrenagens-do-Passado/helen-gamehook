@@ -1,8 +1,0 @@
-{
-  "enabledPacksByExecutable": {
-    "ShippingPC-BmGame.exe": [
-      "batman-aa-subtitles",
-      "batman-aa-graphics-options"
-    ]
-  }
-}

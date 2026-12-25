@@ -1,0 +1,202 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "reviewedAt": "2026-12-23",
+  "gameId": "batman-arkham-city",
+  "title": "Batman Arkham City GOTY · prévia de legendas",
+  "build": "steam-3718300",
+  "platform": "windows",
+  "provenance": "observed",
+  "sources": [
+    "repo:games/HelenBatmanCity/CityCaptionPreview.cpp",
+    "repo:games/HelenBatmanCity/stage_preview.py"
+  ],
+  "features": {},
+  "overrides": [
+    {
+      "when": {
+        "modes": [
+          "caption_preview"
+        ],
+        "mods": [
+          "batman-city-caption-preview"
+        ]
+      },
+      "features": {
+        "text.subtitles": {
+          "status": "supported",
+          "implementation": "mod",
+          "fixed": true,
+          "note": "Uma fala de teste explícita, sem sincronização com a campanha."
+        },
+        "text.speaker_names": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "city.names",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              0,
+              1
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": true,
+                "native": 1
+              },
+              {
+                "intent": false,
+                "native": 0
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Somente a amostra visual da prévia do City."
+        },
+        "text.speaker_colors": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "city.colors",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              0,
+              1
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": true,
+                "native": 1
+              },
+              {
+                "intent": false,
+                "native": 0
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Somente a amostra visual da prévia do City.",
+          "dependencies": [
+            {
+              "feature": "text.speaker_names",
+              "equals": true
+            }
+          ]
+        },
+        "text.subtitle_opacity": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "city.background",
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 4,
+            "step": 1,
+            "unit": "level"
+          },
+          "mapping": {
+            "kind": "piecewise",
+            "points": [
+              {
+                "intent": 0,
+                "native": 0
+              },
+              {
+                "intent": 1,
+                "native": 4
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Somente a amostra visual da prévia do City."
+        },
+        "text.subtitle_language": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "city.captionLanguage",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              1,
+              2
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": "pt-BR",
+                "native": 1
+              },
+              {
+                "intent": "en",
+                "native": 2
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Somente a amostra visual da prévia do City."
+        },
+        "text.subtitle_size": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "city.size",
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 5,
+            "step": 1
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": "small",
+                "native": 0
+              },
+              {
+                "intent": "medium",
+                "native": 1
+              },
+              {
+                "intent": "large",
+                "native": 2
+              },
+              {
+                "intent": "x_large",
+                "native": 3
+              },
+              {
+                "intent": "xx_large",
+                "native": 4
+              },
+              {
+                "intent": "xxx_large",
+                "native": 5
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Somente a amostra visual da prévia do City."
+        }
+      }
+    }
+  ]
+}

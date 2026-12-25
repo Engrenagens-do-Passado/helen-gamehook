@@ -1,0 +1,205 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "reviewedAt": "2026-12-23",
+  "gameId": "batman-arkham-knight",
+  "title": "Batman Arkham Knight · prévia Direct3D 11",
+  "build": "steam-13250859",
+  "platform": "windows",
+  "provenance": "observed",
+  "sources": [
+    "repo:games/HelenBatmanKnight/KnightPreview.cpp",
+    "repo:HelenRuntime/D3d11CaptionPanel.cpp"
+  ],
+  "features": {},
+  "overrides": [
+    {
+      "when": {
+        "modes": [
+          "caption_preview"
+        ],
+        "languages": [
+          "en"
+        ],
+        "mods": [
+          "batman-knight-caption-preview"
+        ]
+      },
+      "features": {
+        "text.subtitles": {
+          "status": "supported",
+          "implementation": "mod",
+          "fixed": true,
+          "note": "Amostra do catálogo do Knight. Não comprova a reprodução em campanha."
+        },
+        "text.speaker_names": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.names",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              0,
+              1
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": true,
+                "native": 1
+              },
+              {
+                "intent": false,
+                "native": 0
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Amostra do catálogo do Knight. Não comprova a reprodução em campanha."
+        },
+        "text.speaker_colors": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.colors",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              0,
+              1
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": true,
+                "native": 1
+              },
+              {
+                "intent": false,
+                "native": 0
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Amostra do catálogo do Knight. Não comprova a reprodução em campanha.",
+          "dependencies": [
+            {
+              "feature": "text.speaker_names",
+              "equals": true
+            }
+          ]
+        },
+        "text.subtitle_opacity": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.background",
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 4,
+            "step": 1,
+            "unit": "level"
+          },
+          "mapping": {
+            "kind": "piecewise",
+            "points": [
+              {
+                "intent": 0,
+                "native": 0
+              },
+              {
+                "intent": 1,
+                "native": 4
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Amostra do catálogo do Knight. Não comprova a reprodução em campanha."
+        },
+        "text.subtitle_language": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.captionLanguage",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              1,
+              2
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": "pt-BR",
+                "native": 1
+              },
+              {
+                "intent": "en",
+                "native": 2
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Amostra do catálogo do Knight. Não comprova a reprodução em campanha."
+        },
+        "text.subtitle_size": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.size",
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 5,
+            "step": 1
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": "small",
+                "native": 0
+              },
+              {
+                "intent": "medium",
+                "native": 1
+              },
+              {
+                "intent": "large",
+                "native": 2
+              },
+              {
+                "intent": "x_large",
+                "native": 3
+              },
+              {
+                "intent": "xx_large",
+                "native": 4
+              },
+              {
+                "intent": "xxx_large",
+                "native": 5
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Amostra do catálogo do Knight. Não comprova a reprodução em campanha."
+        }
+      }
+    }
+  ]
+}

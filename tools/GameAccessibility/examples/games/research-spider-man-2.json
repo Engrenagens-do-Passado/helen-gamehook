@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "spider-man-2",
+  "title": "Marvel’s Spider-Man 2",
+  "provenance": "documented",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://support.insomniac.games/hc/en-us/articles/46730041467027-What-Accessibility-options-does-Marvel-s-Spider-Man-2-feature"
+  ],
+  "features": {
+    "gameplay.speed": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "Há opções de 30%, 50% e 70% para a velocidade do jogo."
+    }
+  }
+}

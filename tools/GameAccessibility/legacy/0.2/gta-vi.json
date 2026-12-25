@@ -1,0 +1,336 @@
+{
+  "$schema": "./accessibility.schema.json",
+  "schemaVersion": "0.2.0",
+  "gameId": "gta-vi",
+  "title": "Grand Theft Auto VI",
+  "platform": "ps5",
+  "reviewedAt": "2026-12-22",
+  "sources": [
+    "https://support.rockstargames.com/articles/5g5CmDTne3WcpK7nsWsMR8/grand-theft-auto-vi-accessibility-features",
+    "https://gameaccess.info/gta-vi-motor-accessibility-settings/",
+    "https://gta6guide.help/e/technical-support--options-accessibility-xbox",
+    "https://www.coffeeandfun.com/blog/gta-6-accessibility-settings/"
+  ],
+  "features": {
+    "audio.description": {
+      "status": "supported",
+      "languages": [
+        "en"
+      ]
+    },
+    "audio.description_volume": {
+      "status": "supported",
+      "languages": [
+        "en"
+      ]
+    },
+    "audio.dialogue": {
+      "status": "supported"
+    },
+    "audio.effects": {
+      "status": "supported"
+    },
+    "audio.master": {
+      "status": "supported"
+    },
+    "audio.menu_narration": {
+      "status": "partial",
+      "languages": [
+        "en"
+      ],
+      "note": "A narração cobre a maioria dos menus e só está disponível em inglês."
+    },
+    "audio.mono": {
+      "status": "supported"
+    },
+    "audio.music": {
+      "status": "supported"
+    },
+    "audio.narration_speed": {
+      "status": "supported",
+      "languages": [
+        "en"
+      ]
+    },
+    "audio.narration_voice": {
+      "status": "supported",
+      "languages": [
+        "en"
+      ]
+    },
+    "audio.narration_volume": {
+      "status": "supported",
+      "languages": [
+        "en"
+      ]
+    },
+    "audio.tinnitus_reduction": {
+      "status": "supported"
+    },
+    "audio.ui": {
+      "status": "supported"
+    },
+    "camera.bobbing": {
+      "status": "supported"
+    },
+    "camera.follow_speed": {
+      "status": "supported"
+    },
+    "camera.motion": {
+      "status": "supported"
+    },
+    "camera.shake": {
+      "status": "supported"
+    },
+    "camera.sway": {
+      "status": "supported"
+    },
+    "combat.aim_assist": {
+      "status": "supported",
+      "levels": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "combat.enemy_health": {
+      "status": "supported",
+      "note": "A mesma opção Accessible Combat controla os dois efeitos."
+    },
+    "combat.incoming_damage": {
+      "status": "supported",
+      "note": "A mesma opção Accessible Combat controla os dois efeitos."
+    },
+    "combat.lock_duration": {
+      "status": "supported"
+    },
+    "combat.lock_on": {
+      "status": "supported"
+    },
+    "combat.vehicle_aim": {
+      "status": "supported"
+    },
+    "driving.autopilot": {
+      "status": "partial",
+      "note": "Exige a câmera cinematográfica e um destino definido.",
+      "options": [
+        "restricted",
+        "unrestricted"
+      ]
+    },
+    "driving.damage": {
+      "status": "supported"
+    },
+    "driving.speed_limiter": {
+      "status": "supported",
+      "devices": [
+        "dualsense"
+      ]
+    },
+    "driving.steering": {
+      "status": "partial",
+      "note": "Exige a câmera cinematográfica e um destino definido.",
+      "options": [
+        "restricted",
+        "unrestricted"
+      ]
+    },
+    "gameplay.auto_stand": {
+      "status": "supported"
+    },
+    "gameplay.movement_speed": {
+      "status": "supported"
+    },
+    "gameplay.simplified_minigames": {
+      "status": "supported"
+    },
+    "hud.center_dot": {
+      "status": "supported"
+    },
+    "hud.map": {
+      "status": "supported"
+    },
+    "hud.marker_size": {
+      "status": "supported"
+    },
+    "hud.minimap_size": {
+      "status": "supported"
+    },
+    "hud.projectile_path": {
+      "status": "supported"
+    },
+    "hud.reticle_shape": {
+      "status": "supported"
+    },
+    "hud.reticle_size": {
+      "status": "supported"
+    },
+    "hud.units": {
+      "status": "supported"
+    },
+    "hud.visibility": {
+      "status": "supported"
+    },
+    "input.aim_curve": {
+      "status": "supported"
+    },
+    "input.aim_sensitivity": {
+      "status": "supported"
+    },
+    "input.deadzone": {
+      "status": "supported",
+      "levels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "input.fishing_alternative": {
+      "status": "supported"
+    },
+    "input.focus_single_button": {
+      "status": "supported"
+    },
+    "input.hold_delay": {
+      "status": "supported"
+    },
+    "input.hold_instead_of_taps": {
+      "status": "supported"
+    },
+    "input.hold_multiplier": {
+      "status": "supported",
+      "levels": [
+        2,
+        3,
+        4
+      ]
+    },
+    "input.invert_x": {
+      "status": "supported"
+    },
+    "input.invert_y": {
+      "status": "supported"
+    },
+    "input.layouts": {
+      "status": "supported"
+    },
+    "input.left_handed": {
+      "status": "supported"
+    },
+    "input.look_sensitivity": {
+      "status": "supported"
+    },
+    "input.tap_multiplier": {
+      "status": "supported",
+      "levels": [
+        2,
+        3,
+        4
+      ]
+    },
+    "input.toggle_aim": {
+      "status": "supported"
+    },
+    "input.toggle_interact": {
+      "status": "supported"
+    },
+    "input.toggle_nitro": {
+      "status": "supported"
+    },
+    "input.trigger_resistance": {
+      "status": "supported",
+      "devices": [
+        "dualsense"
+      ]
+    },
+    "input.trigger_vibration": {
+      "status": "supported",
+      "devices": [
+        "dualsense"
+      ]
+    },
+    "input.vibration": {
+      "status": "supported",
+      "levels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "navigation.gps_tones": {
+      "status": "supported"
+    },
+    "navigation.gps_voice": {
+      "status": "supported"
+    },
+    "navigation.turn_indicator": {
+      "status": "supported"
+    },
+    "text.closed_captions": {
+      "status": "supported"
+    },
+    "text.language": {
+      "status": "supported"
+    },
+    "text.speaker_names": {
+      "status": "supported"
+    },
+    "text.subtitle_background": {
+      "status": "supported"
+    },
+    "text.subtitle_size": {
+      "status": "supported"
+    },
+    "text.subtitles": {
+      "status": "supported"
+    },
+    "text.ui_size": {
+      "status": "supported"
+    },
+    "video.alert_effects": {
+      "status": "supported"
+    },
+    "video.brightness": {
+      "status": "supported"
+    },
+    "video.colorblind": {
+      "status": "supported",
+      "options": [
+        "off",
+        "protan",
+        "deutan",
+        "tritan"
+      ]
+    },
+    "video.damage_effects": {
+      "status": "supported"
+    },
+    "video.dark_flash": {
+      "status": "supported"
+    },
+    "video.high_contrast": {
+      "status": "supported"
+    },
+    "video.motion_blur": {
+      "status": "supported"
+    }
+  }
+}

@@ -4,7 +4,7 @@ function Get-ProofRunOutcome {
     if ($Report -isnot [pscustomobject] -or (@($Report.PSObject.Properties.Name | Sort-Object) -join ',') -cne 'outcome,suite,verified' -or
         $Report.suite -cne $ExpectedSuite -or $Report.verified -isnot [bool] -or -not $Report.verified) { throw 'Missing or failed final runner verification' }
     if (($ExitCode -eq 0 -and $Report.outcome -ceq 'Pass') -or
-        ($ExitCode -eq 2 -and $ExpectedSuite -ceq 'Hostile' -and $Report.outcome -ceq 'Blocked')) { return $Report.outcome }
+        ($ExitCode -eq 2 -and $ExpectedSuite -cin @('Hostile','PreparedNetwork') -and $Report.outcome -ceq 'Blocked')) { return $Report.outcome }
     throw 'Final runner exit and outcome disagree'
 }
 function Assert-ProofResult {
@@ -16,7 +16,7 @@ function Assert-ProofResult {
     Every nonempty line must be a JSON object reporting the requested suite and Pass.
     #>
     param([int]$ExitCode,[AllowEmptyString()][string]$OutputText,[AllowEmptyString()][string]$ErrorText,[string]$ExpectedSuite,[switch]$AllowBlocked)
-    $blocked=$AllowBlocked -and $ExpectedSuite -ceq 'Hostile' -and $ExitCode -eq 2
+    $blocked=$AllowBlocked -and $ExpectedSuite -cin @('Hostile','PreparedNetwork') -and $ExitCode -eq 2
     if ($ExitCode -ne 0 -and -not $blocked) { throw "Fixture exited with $ExitCode : $ErrorText" }
     if (-not [string]::IsNullOrEmpty($ErrorText)) { throw "Fixture emitted errors or cleanup warnings: $ErrorText" }
     $lines=@($OutputText -split '\r?\n' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
@@ -25,11 +25,14 @@ function Assert-ProofResult {
         $result=$line | ConvertFrom-Json -ErrorAction Stop
         if ($result -is [array] -or $result.suite -cne $ExpectedSuite -or ($result.outcome -cne 'Pass' -and -not ($blocked -and $result.scenario -ceq 'network' -and $result.outcome -ceq 'Blocked'))) { throw 'Missing or unexpected passing suite result' }
     }
-    if ($ExpectedSuite -notin @('Protocol','Launch','Bridge','Hostile')) { throw 'Unknown proof suite' }
-    if ($ExpectedSuite -ne 'Hostile') {
+    if ($ExpectedSuite -cnotin @('Protocol','Launch','Bridge','Hostile','PreparedNetwork')) { throw 'Unknown proof suite' }
+    if ($ExpectedSuite -cnotin @('Hostile','PreparedNetwork')) {
         if ($lines.Count -ne 1 -or (@($result.PSObject.Properties.Name | Sort-Object) -join ',') -cne 'outcome,suite') { throw 'Duplicate or unexpected suite result schema' }
     } else {
-        $expected=@{'file-read'=5;'file-write'=5;'process-read'=5;'process-write'=5;'process-duplicate'=5;'child'=367;'memory'=1455;'pipe-open'=5;'network'=10013}
+        $expected=@{'network'=10013}
+        if ($ExpectedSuite -ceq 'Hostile') {
+            $expected+=@{'file-read'=5;'file-write'=5;'process-read'=5;'process-write'=5;'process-duplicate'=5;'child'=367;'memory'=1455;'pipe-open'=5}
+        }
         foreach ($scenario in @('native-socket','native-socket-ipv-six','native-socket-udp','native-socket-udp-six')) { $expected[$scenario]=5 }
         if ($blocked) { $expected['network']=10107 }
         $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
@@ -49,7 +52,7 @@ function Assert-ProofResult {
                 if ($result.stage -cne $stage -or $result.outcome -cne $status) { throw 'Invalid network evidence stage or outcome' }
             }
         }
-        $required=if ($blocked) { 13 } else { 14 }
+        $required=if ($blocked) { $expected.Count } else { $expected.Count+1 }
         if ($seen.Count -ne $required) { throw 'Missing hostile scenarios or summary' }
     }
     if ($AllowBlocked) { if ($blocked) { 'Blocked' } else { 'Pass' } }

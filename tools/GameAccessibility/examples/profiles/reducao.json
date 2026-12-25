@@ -1,0 +1,12 @@
+{
+  "$schema": "../../schemas/preferences.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "preferences": {
+    "camera.shake": {
+      "priority": "preferred",
+      "value": 0.4,
+      "approximation": "at_most"
+    }
+  }
+}

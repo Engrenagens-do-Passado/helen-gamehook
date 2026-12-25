@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "reviewedAt": "2026-12-23",
+  "provenance": "hypothetical",
+  "title": "Demonstração · fraction",
+  "gameId": "demo-fraction",
+  "features": {
+    "camera.shake": {
+      "status": "supported",
+      "implementation": "native",
+      "target": "CameraShake",
+      "configuration": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "mapping": {
+        "kind": "identity"
+      }
+    }
+  }
+}

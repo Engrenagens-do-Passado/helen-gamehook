@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://game-accessibility.example/0.3/runtime.schema.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "schemaVersion": {
+      "const": "0.3.0"
+    },
+    "registryVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "gameId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "platform": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        },
+        "device": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*$"
+        },
+        "mode": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$"
+        },
+        "build": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "mods": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "provenance": {
+      "enum": [
+        "hypothetical",
+        "observed",
+        "documented",
+        "unverified"
+      ]
+    },
+    "phase": {
+      "enum": [
+        "planned",
+        "applied"
+      ]
+    },
+    "ready": {
+      "type": "boolean"
+    },
+    "results": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]*(?:\\.[a-z][a-z0-9_-]*)+$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "enum": [
+              "required",
+              "preferred",
+              "optional"
+            ]
+          },
+          "support": {
+            "enum": [
+              "supported",
+              "partial",
+              "unsupported",
+              "unknown",
+              "not_applicable"
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "met",
+              "partial",
+              "incompatible",
+              "unknown"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "requested": {
+            "not": {
+              "type": "null"
+            }
+          },
+          "matched": {
+            "not": {
+              "type": "null"
+            }
+          },
+          "implementation": {
+            "enum": [
+              "native",
+              "system",
+              "peripheral",
+              "emulator",
+              "mod",
+              "external",
+              "source_port"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+          },
+          "native": {
+            "not": {
+              "type": "null"
+            }
+          },
+          "requiresRestart": {
+            "type": "boolean"
+          },
+          "adjustableDuringGameplay": {
+            "type": "boolean"
+          },
+          "disablesAchievements": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "confidence": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        },
+        "required": [
+          "priority",
+          "support",
+          "outcome",
+          "reason",
+          "requested"
+        ],
+        "additionalProperties": false
+      },
+      "minProperties": 1
+    },
+    "settings": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+      },
+      "additionalProperties": {
+        "not": {
+          "type": "null"
+        }
+      },
+      "minProperties": 0
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^x-[a-z0-9][a-z0-9_-]*$"
+      },
+      "additionalProperties": {},
+      "minProperties": 0
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "registryVersion",
+    "gameId",
+    "context",
+    "phase",
+    "ready",
+    "provenance",
+    "results",
+    "settings"
+  ],
+  "additionalProperties": false
+}

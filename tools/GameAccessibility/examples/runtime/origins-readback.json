@@ -1,0 +1,114 @@
+{
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "batman-arkham-origins",
+  "provenance": "observed",
+  "context": {
+    "mods": [
+      "helenhook-origins-pack03"
+    ],
+    "mode": "single_player",
+    "language": "en",
+    "platform": "windows",
+    "build": "steam-243683"
+  },
+  "phase": "applied",
+  "ready": true,
+  "settings": {
+    "origins.captionLanguage": 1
+  },
+  "results": {
+    "text.speaker_colors": {
+      "priority": "preferred",
+      "requested": true,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "fixed-value",
+      "implementation": "mod",
+      "confidence": "high",
+      "sources": [
+        "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+        "repo:games/HelenBatmanOrigins/README.md",
+        "repo:output/origins-243683/blackgate-pt-br.log"
+      ],
+      "matched": true
+    },
+    "text.speaker_names": {
+      "priority": "required",
+      "requested": true,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "fixed-value",
+      "implementation": "mod",
+      "note": "Nome quando conhecido. Somente as falas reconhecidas pelo painel.",
+      "confidence": "high",
+      "sources": [
+        "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+        "repo:games/HelenBatmanOrigins/README.md",
+        "repo:output/origins-243683/blackgate-pt-br.log"
+      ],
+      "matched": true
+    },
+    "text.subtitle_language": {
+      "priority": "preferred",
+      "requested": "pt-BR",
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Escopo de diálogos do HUD. O pacote usa HUD inglês, legenda nativa ligada e vozes inglesas. Correspondências ambíguas continuam no original.",
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "sources": [
+        "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+        "repo:games/HelenBatmanOrigins/README.md",
+        "repo:output/origins-243683/blackgate-pt-br.log"
+      ],
+      "target": "origins.captionLanguage",
+      "native": 1,
+      "matched": "pt-BR"
+    },
+    "text.subtitle_opacity": {
+      "priority": "preferred",
+      "requested": 0.75,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "fixed-value",
+      "implementation": "mod",
+      "confidence": "high",
+      "sources": [
+        "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+        "repo:games/HelenBatmanOrigins/README.md",
+        "repo:output/origins-243683/blackgate-pt-br.log"
+      ],
+      "matched": 0.75
+    },
+    "text.subtitle_size": {
+      "priority": "optional",
+      "requested": "large",
+      "support": "unknown",
+      "outcome": "unknown",
+      "reason": "no-declaration",
+      "sources": [
+        "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+        "repo:games/HelenBatmanOrigins/README.md",
+        "repo:output/origins-243683/blackgate-pt-br.log"
+      ]
+    },
+    "text.subtitles": {
+      "priority": "preferred",
+      "requested": true,
+      "support": "supported",
+      "outcome": "unknown",
+      "reason": "no-semantic-mapping",
+      "implementation": "native",
+      "note": "Ative as legendas do jogo para o HUD enviar as falas. O mod não controla essa opção.",
+      "sources": [
+        "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+        "repo:games/HelenBatmanOrigins/README.md",
+        "repo:output/origins-243683/blackgate-pt-br.log"
+      ]
+    }
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "batman-arkham-knight",
+  "provenance": "observed",
+  "context": {
+    "mode": "caption_preview",
+    "language": "en",
+    "mods": [
+      "batman-knight-caption-preview"
+    ],
+    "platform": "windows",
+    "build": "steam-13250859"
+  },
+  "phase": "planned",
+  "ready": true,
+  "settings": {
+    "knight.colors": 1,
+    "knight.names": 1,
+    "knight.captionLanguage": 1,
+    "knight.background": 3,
+    "knight.size": 2
+  },
+  "results": {
+    "text.speaker_colors": {
+      "priority": "preferred",
+      "requested": true,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Amostra do catálogo do Knight. Não comprova a reprodução em campanha.",
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "sources": [
+        "repo:games/HelenBatmanKnight/KnightPreview.cpp",
+        "repo:HelenRuntime/D3d11CaptionPanel.cpp"
+      ],
+      "target": "knight.colors",
+      "native": 1,
+      "matched": true
+    },
+    "text.speaker_names": {
+      "priority": "required",
+      "requested": true,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Amostra do catálogo do Knight. Não comprova a reprodução em campanha.",
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "sources": [
+        "repo:games/HelenBatmanKnight/KnightPreview.cpp",
+        "repo:HelenRuntime/D3d11CaptionPanel.cpp"
+      ],
+      "target": "knight.names",
+      "native": 1,
+      "matched": true
+    },
+    "text.subtitle_language": {
+      "priority": "preferred",
+      "requested": "pt-BR",
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Amostra do catálogo do Knight. Não comprova a reprodução em campanha.",
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "sources": [
+        "repo:games/HelenBatmanKnight/KnightPreview.cpp",
+        "repo:HelenRuntime/D3d11CaptionPanel.cpp"
+      ],
+      "target": "knight.captionLanguage",
+      "native": 1,
+      "matched": "pt-BR"
+    },
+    "text.subtitle_opacity": {
+      "priority": "preferred",
+      "requested": 0.75,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Amostra do catálogo do Knight. Não comprova a reprodução em campanha.",
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "sources": [
+        "repo:games/HelenBatmanKnight/KnightPreview.cpp",
+        "repo:HelenRuntime/D3d11CaptionPanel.cpp"
+      ],
+      "target": "knight.background",
+      "native": 3,
+      "matched": 0.75
+    },
+    "text.subtitle_size": {
+      "priority": "optional",
+      "requested": "large",
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Amostra do catálogo do Knight. Não comprova a reprodução em campanha.",
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "sources": [
+        "repo:games/HelenBatmanKnight/KnightPreview.cpp",
+        "repo:HelenRuntime/D3d11CaptionPanel.cpp"
+      ],
+      "target": "knight.size",
+      "native": 2,
+      "matched": "large"
+    },
+    "text.subtitles": {
+      "priority": "preferred",
+      "requested": true,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "fixed-value",
+      "implementation": "mod",
+      "note": "Amostra do catálogo do Knight. Não comprova a reprodução em campanha.",
+      "sources": [
+        "repo:games/HelenBatmanKnight/KnightPreview.cpp",
+        "repo:HelenRuntime/D3d11CaptionPanel.cpp"
+      ],
+      "matched": true
+    }
+  }
+}

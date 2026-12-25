@@ -72,7 +72,7 @@ namespace {
             helen::BatmanGraphicsPrimitiveResult result;
             std::memset(&result, 0xA5, sizeof(result));
             result.Type = 0;
-            helen::BatmanGraphicsPrimitiveCodec::WriteNumber(result, value);
+            Require(helen::BatmanGraphicsPrimitiveCodec::WriteNumber(result, value), "Valid primitive return was rejected.");
             double decoded = -1.0;
             std::memcpy(&decoded, result.Payload, sizeof(decoded));
             Require(result.Type == 3 && decoded == static_cast<double>(value),
@@ -84,6 +84,11 @@ namespace {
                 Require(result.Payload[index] == 0xA5, "Numeric return exceeded double payload.");
             }
         }
+        helen::BatmanGraphicsPrimitiveResult managed;
+        std::memset(&managed, 0xA5, sizeof(managed));
+        const auto before = managed;
+        Require(!helen::BatmanGraphicsPrimitiveCodec::WriteNumber(managed, 1) && std::memcmp(&managed, &before, sizeof(managed)) == 0,
+            "Primitive adapter overwrote an unknown/managed result.");
     }
 }
 

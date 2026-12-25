@@ -140,7 +140,7 @@ namespace helen
     }
 
     /**
-     * @brief Returns true when one normalized module name is one of Batman's built-in Bink DLL aliases.
+     * @brief Identifies the two supported 32-bit Bink runtime library names independently of the host game.
      * @param normalized_module_name Lower-case leaf module filename.
      * @return True when the module name is one of the built-in Bink aliases.
      */

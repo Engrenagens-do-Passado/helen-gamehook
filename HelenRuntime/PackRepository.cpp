@@ -929,13 +929,69 @@ namespace
         return true;
     }
 
-    /**
-     * @brief Parses one build manifest loaded from `build.json`.
-     * @param root JSON root object loaded from the build manifest.
-     * @param expected_build_id Build identifier implied by the selected build directory.
-     * @param definition Receives the parsed build definition on success.
-     * @return True when the build manifest is valid; otherwise false.
-     */
+    /** @brief Requires bounded unambiguous printable ASCII section/key syntax without adding a default. */
+    bool IsPersistentIniName(std::string_view value) {
+        if (value.empty() || value.size() > 126 || value.front() == ' ' || value.back() == ' ') { return false; }
+        for (unsigned char character : value) {
+            if (character < 32 || character > 126 || character == '[' || character == ']' || character == '=' || character == ';') { return false; }
+        }
+        return true;
+    }
+
+    /** @brief Rejects rooted/traversing paths and ambiguous Windows filename aliases before persistent resource admission. */
+    bool IsPersistentIniPath(std::string_view value) {
+        if (value.size() > 512 || !IsSafeRoutePath(value)) { return false; }
+        const std::string normalized = NormalizeRoutePath(value);
+        std::size_t start = 0;
+        while (start < normalized.size()) {
+            const std::size_t end = normalized.find('/', start);
+            const std::string component = normalized.substr(start, end == std::string::npos ? end : end - start);
+            if (component.back() == '.' || component.back() == ' ' || component.find_first_of("<>\"|?*") != std::string::npos) { return false; }
+            for (unsigned char character : component) { if (character < 32) { return false; } }
+            const std::string stem = component.substr(0, component.find('.'));
+            if (stem == "con" || stem == "prn" || stem == "aux" || stem == "nul" || stem == "clock$" ||
+                (stem.size() == 4 && (stem.starts_with("com") || stem.starts_with("lpt")) && stem[3] >= '1' && stem[3] <= '9')) { return false; }
+            if (end == std::string::npos) { break; }
+            start = end + 1;
+        }
+        return true;
+    }
+
+    /** @brief Parses up to 32 exact persistent-key declarations while preserving ordered native candidate selection. */
+    bool ParsePersistentIniSettings(const helen::JsonValue& root, helen::BuildDefinition& definition) {
+        const helen::JsonValue* value = FindObjectMember(root, "persistentIniSettings");
+        if (!value) { return true; }
+        const auto* settings = value->AsArray();
+        if (!settings || settings->size() > 32) { return false; }
+        std::set<std::string> ids;
+        for (const auto& setting : *settings) {
+            const auto* object = setting.AsObject();
+            if (!object || object->size() != 5) { return false; }
+            const auto id = TryGetString(FindObjectMember(setting, "id"));
+            const auto setting_root = TryGetString(FindObjectMember(setting, "root"));
+            const auto section = TryGetString(FindObjectMember(setting, "section"));
+            const auto key = TryGetString(FindObjectMember(setting, "key"));
+            const auto* paths_value = FindObjectMember(setting, "paths");
+            const auto* paths = paths_value ? paths_value->AsArray() : nullptr;
+            if (!id || id->empty() || id->size() > 128 || id->front() == '.' ||
+                id->find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789._-") != std::string::npos || !ids.insert(*id).second ||
+                !setting_root || (*setting_root != "game" && *setting_root != "documents") ||
+                !section || !IsPersistentIniName(*section) || !key || !IsPersistentIniName(*key) || !paths || paths->empty() || paths->size() > 8) { return false; }
+            std::vector<std::filesystem::path> candidates;
+            std::set<std::string> candidate_keys;
+            for (const auto& path_value : *paths) {
+                const auto* path = path_value.AsString();
+                std::filesystem::path candidate;
+                if (!path || !IsPersistentIniPath(*path) || !TryPathFromUtf8(*path, candidate) ||
+                    !candidate_keys.insert(NormalizeRoutePath(*path)).second) { return false; }
+                candidates.push_back(std::move(candidate));
+            }
+            definition.PersistentIniSettings.emplace_back(*id, *setting_root, std::move(candidates), *section, *key);
+        }
+        return true;
+    }
+
+    /** @brief Parses the selected executable build and its explicitly declared runtime resources. */
     bool ParseBuildManifest(const helen::JsonValue& root, const std::string& expected_build_id, helen::BuildDefinition& definition)
     {
         definition.Id = TryGetString(FindObjectMember(root, "id")).value_or("");
@@ -1031,12 +1087,29 @@ namespace
             }
         }
 
+        if (const helen::JsonValue* scripts_value = FindObjectMember(root, "liveScripts")) {
+            const helen::JsonValue::Array* scripts = scripts_value->AsArray();
+            if (scripts == nullptr || scripts->size() > 1 || (!scripts->empty() && !definition.StartupScriptIds.empty())) { return false; }
+            for (const helen::JsonValue& script : *scripts) {
+                const std::string* profile_id = script.AsString();
+                if (profile_id == nullptr || profile_id->empty() || profile_id->size() > 128 ||
+                    profile_id->find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789._-") != std::string::npos ||
+                    profile_id->front() == '.') { return false; }
+                definition.LiveScriptIds.push_back(*profile_id);
+            }
+        }
+
         if (!ParseMissingPaths(root, definition))
         {
             return false;
         }
 
-        if (!ParseFileWriteRoutes(root, definition))
+        if (const helen::JsonValue* bridge = FindObjectMember(root, "externalInterface")) {
+            try { definition.ExternalInterface = helen::X86ExternalInterfaceDefinition::Parse(*bridge); }
+            catch (const std::invalid_argument&) { return false; }
+        }
+
+        if (!ParseFileWriteRoutes(root, definition) || !ParsePersistentIniSettings(root, definition))
         {
             return false;
         }
@@ -1185,40 +1258,12 @@ namespace
             return !definition.Message.empty();
         }
 
-        if (definition.Kind == "load-batman-graphics-draft-into-config")
-        {
-            return true;
-        }
 
-        if (definition.Kind == "load-batman-subtitle-size-into-config")
-        {
-            return true;
-        }
 
-        if (definition.Kind == "apply-batman-graphics-config")
-        {
-            return true;
-        }
 
-        if (definition.Kind == "apply-batman-subtitle-size-config")
-        {
-            return true;
-        }
 
-        if (definition.Kind == "sync-batman-graphics-detail-level")
-        {
-            return true;
-        }
 
-        if (definition.Kind == "set-batman-graphics-resolution-mode")
-        {
-            return true;
-        }
 
-        if (definition.Kind == "sync-batman-graphics-detail-preset")
-        {
-            return true;
-        }
 
         return false;
     }
@@ -1817,6 +1862,16 @@ namespace
         definition.Pattern = TryGetString(FindObjectMember(value, "pattern")).value_or("");
         definition.ExpectedBytes = TryGetString(FindObjectMember(value, "expectedBytes")).value_or("");
         definition.Action = TryGetString(FindObjectMember(value, "action")).value_or("");
+        if (const helen::JsonValue* shared = FindObjectMember(value, "shared")) {
+            const std::optional<bool> enabled = shared->AsBoolean();
+            if (!enabled) { return false; }
+            definition.Shared = *enabled;
+        }
+        if (const helen::JsonValue* required = FindObjectMember(value, "requiresLiveInterface")) {
+            const std::optional<std::string> id = TryGetString(required);
+            if (!id) { return false; }
+            definition.RequiredLiveInterface = *id;
+        }
         definition.RelativeVirtualAddress = TryGetUnsigned32Value(FindObjectMember(value, "rva"));
 
         const std::optional<std::size_t> overwrite_length = TryGetSizeValue(FindObjectMember(value, "overwriteLength"));
@@ -1843,7 +1898,7 @@ namespace
 
         definition.OverwriteLength = *overwrite_length;
         definition.ResumeOffsetFromTarget = *resume_offset;
-        return ParseHookBlob(*blob_value, declared_slot_ids, definition.Blob);
+        return ParseHookBlob(*blob_value, declared_slot_ids, definition.Blob) && definition.HasValidLiveRequirement();
     }
 
     /**

@@ -2,8 +2,13 @@
 #include <HelenHook/FileWritePolicy.h>
 #include <HelenHook/FileWriteRoute.h>
 #include <HelenHook/FileWriteRoutingService.h>
+#include <HelenHook/FileWriteRoutingTransaction.h>
 #include <HelenHook/Memory.h>
 #include <HelenHook/VirtualFileService.h>
+#include "../../tools/HelenScriptRuntime/PersistentIniWriter.h"
+#include "../../tools/HelenScriptRuntime/PersistentIniWrite.h"
+#include "../../tools/HelenScriptRuntime/NativeFileHandle.h"
+#include "../../tools/HelenScriptRuntime/ScriptAssetReader.h"
 
 #include "CapturedPathSwitchGuard.h"
 #include "FileApiCodePageGuard.h"
@@ -302,6 +307,8 @@ void RunFileWriteRoutingHookFixtureTests()
     const std::filesystem::path switched_captured_path = switch_directory / "Captured.ini";
     const std::filesystem::path switched_attributes_path = switch_directory / "CapturedAttributes.ini";
     const std::filesystem::path ansi_native_switched_path = switch_directory / "NativeCapturedA.ini";
+    const std::filesystem::path selective_path = root / "selective.ini";
+    WriteHookFixtureFile(selective_path, "[HUD]\r\nSize=7\r\n[Visual]\r\nBloom=True\r\n");
     WriteHookFixtureFile(original_path, "ORIGINAL");
     WriteHookFixtureFile(original_read_path, "ORIGINAL-READ");
     WriteHookFixtureFile(deny_path, "DENY");
@@ -334,6 +341,7 @@ void RunFileWriteRoutingHookFixtureTests()
         helen::FileWriteRoutingService routing(root / "cache", root / "stale-startup-base");
         DWORD error = ERROR_SUCCESS;
         ExpectHookFixture(routing.Initialize({
+            { "selective", selective_path, helen::FileWritePolicy::Redirect, helen::FileReadPolicy::Redirected },
             { "engine", original_path, helen::FileWritePolicy::Redirect, helen::FileReadPolicy::Redirected },
             { "original-read", original_read_path, helen::FileWritePolicy::Redirect, helen::FileReadPolicy::Original },
             { "deny", deny_path, helen::FileWritePolicy::Deny, helen::FileReadPolicy::Original },
@@ -341,6 +349,12 @@ void RunFileWriteRoutingHookFixtureTests()
             { "capturedAttributes", captured_attributes_path, helen::FileWritePolicy::Redirect, helen::FileReadPolicy::Original },
             { "ansi", ansi_path, helen::FileWritePolicy::Redirect, helen::FileReadPolicy::Redirected },
         }, error), "Hook fixture routing initialization failed.");
+        std::filesystem::path selective_overlay;
+        for (const auto& route : routing.GetRouteDiagnostics()) {
+            if (route.Id == "selective") { selective_overlay = route.OverlayPath; }
+        }
+        ExpectHookFixture(!selective_overlay.empty(), "Selective hook fixture overlay missing.");
+        WriteHookFixtureFile(selective_overlay, "[HUD]\r\nSize=9\r\n[Visual]\r\nBloom=False\r\n");
         helen::VirtualFileService virtual_files(root / "virtual-cache");
         ExpectHookFixture(routing.ClassifyPath(original_path) == helen::FileWriteRoutingService::PathDisposition::Protected,
             "Hook fixture route was not classified as protected before installation.");
@@ -365,7 +379,55 @@ void RunFileWriteRoutingHookFixtureTests()
         ExpectHookFixture(create_file_slot != nullptr, "Hook fixture could not find CreateFileW import.");
         void* const original_create_file_target = *create_file_slot;
         ExpectHookFixture(hooks.Install(), "Hook fixture IAT installation failed.");
+        {
+            helen::script::PersistentIniSetting setting({selective_path}, "HUD", "Size");
+            const auto captured = setting.Capture();
+            ExpectHookFixture(captured.Value == "7" && captured.Bytes.find("Bloom=True") != std::string::npos,
+                "Persistent capture read the redirected session instead of the approved original.");
+        }
+        {
+            const auto transaction = routing.BeginTrustedWrite({selective_path}, error);
+            ExpectHookFixture(transaction != nullptr, "Selective hooked transaction failed to begin.");
+            ExpectHookFixture(transaction->SynchronizeIniEdits(std::array<helen::IniValueEdit, 1>{helen::IniValueEdit(L"HUD", L"Size", L"7")}, error),
+                "Selective staging recursively entered installed file hooks or failed publication.");
+            ExpectHookFixture(ReadHookFixtureFile(selective_overlay) == "[HUD]\r\nSize=7\r\n[Visual]\r\nBloom=False\r\n",
+                "Selective hooked synchronization lost the session-only setting.");
+            ExpectHookFixture(ReadHookFixtureFile(selective_path) == "[HUD]\r\nSize=7\r\n[Visual]\r\nBloom=True\r\n",
+                "Selective hooked synchronization changed persistent graphics.");
+        }
         ExpectHookFixture(hooks.IsInstalled(), "Hook fixture reported inactive immediately after installation.");
+        {
+            helen::script::PersistentIniSetting setting({selective_path}, "HUD", "Size");
+            helen::script::PersistentIniWriter writer(setting, routing);
+            auto operation = writer.Begin(setting.Capture(), "8");
+            operation->Complete();
+            ExpectHookFixture(setting.Capture().Value == "8", "Hooked persistent save failed.");
+            ExpectHookFixture(ReadHookFixtureFile(selective_path).find("Bloom=True") != std::string::npos &&
+                ReadHookFixtureFile(selective_overlay).find("Bloom=False") != std::string::npos,
+                "Hooked persistent save lost original/session isolation.");
+            operation.reset();
+            const auto saved = setting.Capture();
+            {
+                const auto& native = helen::script::NativeFileApi::Get();
+                helen::script::NativeFileHandle reader(native.Open(selective_path.c_str(), GENERIC_READ, FILE_SHARE_READ,
+                    nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr), native);
+                ExpectHookFixture(reader.Get() != INVALID_HANDLE_VALUE, "Native sharing-conflict fixture open failed.");
+                bool refused = false;
+                try { (void)writer.Begin(saved, "9"); } catch (const std::exception&) { refused = true; }
+                ExpectHookFixture(refused && !writer.IsLocked() && !writer.RecoveryPath().has_value(),
+                    "Hooked pre-write refusal changed writer integrity or retained stale recovery.");
+            }
+            ExpectHookFixture(setting.Capture().Bytes == saved.Bytes, "Hooked pre-write refusal mutated the original.");
+            const auto invalid_overlay_alias = root / "persistent-overlay-alias.ini";
+            ExpectHookFixture(CreateHardLinkW(invalid_overlay_alias.c_str(), selective_overlay.c_str(), nullptr) != FALSE,
+                "Hooked invalid-overlay fixture setup failed.");
+            bool failed_sync = false;
+            try { (void)writer.Begin(saved, "9"); } catch (const std::exception&) { failed_sync = true; }
+            ExpectHookFixture(failed_sync && writer.IsLocked() && writer.RecoveryPath().has_value() && setting.Capture().Value == "9",
+                "Hooked synchronization failure did not retain recovery after original mutation.");
+            ExpectHookFixture(helen::script::ScriptAssetReader::ReadConfiguration(*writer.RecoveryPath()) == saved.Bytes,
+                "Hooked failure did not preserve exact recovery bytes.");
+        }
         ExpectHookFixture(*create_file_slot != original_create_file_target, "Hook fixture CreateFileW IAT slot was not changed.");
         {
             CurrentDirectoryGuard current_directory_guard;

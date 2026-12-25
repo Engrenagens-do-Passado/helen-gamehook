@@ -1,5 +1,5 @@
 param([Parameter(Mandatory=$true)][string]$OutputRoot,
-    [ValidateSet('Protocol','Launch','Bridge','Hostile','All')][string]$Suite='Protocol',
+    [ValidateSet('Protocol','Launch','Bridge','Hostile','PreparedNetwork','All')][string]$Suite='Protocol',
     [ValidateSet('Win32','x64')][string]$WorkerPlatform='Win32',
     [ValidateSet('Win32','x64')][string]$SupervisorPlatform='Win32',
     [ValidateSet('None','CleanupHang')][string]$FixtureMode='None',
@@ -15,7 +15,7 @@ if ($Suite -eq 'All') {
     $failed=$false
     $blocked=$false
     $reports=[Collections.Generic.List[object]]::new()
-    foreach ($part in @('Protocol','Launch','Bridge','Hostile')) {
+    foreach ($part in @('Protocol','Launch','Bridge','Hostile','PreparedNetwork')) {
         $partRoot=Join-Path $output $part
         $arguments=@('-NoProfile','-ExecutionPolicy','Bypass','-File',$PSCommandPath,'-OutputRoot',$partRoot,'-Suite',$part)
         if ($part -ne 'Protocol') { $arguments+=@('-WorkerPlatform',$WorkerPlatform,'-SupervisorPlatform',$SupervisorPlatform) }
@@ -62,6 +62,10 @@ if ($Suite -ne 'Protocol') {
     elseif ($FixtureMode -eq 'CleanupHang') { $start.Arguments+=' CleanupHang' }
 }
 $start.UseShellExecute=$false
+if ($Suite -eq 'PreparedNetwork') {
+    $preparedHash=(Get-FileHash -LiteralPath "$output\bin\HelenSandboxWorker.exe" -Algorithm SHA256).Hash
+    $start.Arguments+=' '+$preparedHash
+}
 $artifacts=@(Get-ChildItem -LiteralPath "$output\bin" -Filter '*.exe' | ForEach-Object { [ordered]@{name=$_.Name;sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash} })
 [IO.File]::WriteAllText((Join-Path $output 'artifacts.json'),([ordered]@{suite=$Suite;workerPlatform=$WorkerPlatform;supervisorPlatform=$SupervisorPlatform;os=[Environment]::OSVersion.Version.ToString();artifacts=$artifacts} | ConvertTo-Json -Depth 5))
 $workerAcl=if ($Suite -ne 'Protocol') { (Get-Acl -LiteralPath "$output\bin\HelenSandboxWorker.exe").Sddl } else { $null }

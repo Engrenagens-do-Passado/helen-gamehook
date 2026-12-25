@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://game-accessibility.example/0.3/configuration.schema.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "enum": [
+        "boolean",
+        "integer",
+        "float",
+        "enum",
+        "range",
+        "multiplier",
+        "duration",
+        "percentage",
+        "color",
+        "vector",
+        "curve",
+        "binding",
+        "flags",
+        "preset",
+        "object",
+        "array"
+      ]
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "min": {
+      "type": "number"
+    },
+    "max": {
+      "type": "number"
+    },
+    "step": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "not": {
+          "type": "null"
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "default": {
+      "not": {
+        "type": "null"
+      }
+    },
+    "recommended": {
+      "not": {
+        "type": "null"
+      }
+    },
+    "dimensions": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 16
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "minItems",
+              "maxItems",
+              "minLength",
+              "maxLength",
+              "requiredKey"
+            ]
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^x-[a-z0-9][a-z0-9_-]*$"
+      },
+      "additionalProperties": {},
+      "minProperties": 0
+    }
+  },
+  "required": [
+    "type"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "enum",
+              "preset",
+              "flags"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "options"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "duration"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "unit"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "vector"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "dimensions"
+        ]
+      }
+    }
+  ]
+}

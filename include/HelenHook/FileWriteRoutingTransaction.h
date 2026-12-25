@@ -3,6 +3,8 @@
 #include <mutex>
 #include <string>
 #include <vector>
+#include <span>
+#include <HelenHook/IniValueEdit.h>
 
 #include <windows.h>
 
@@ -33,6 +35,9 @@ class FileWriteRoutingTransaction {
      * @return True when all affected overlays were synchronized.
      */
     bool Synchronize(DWORD &error);
+
+    /** @brief Settles a persistent INI save by copying only verified committed assignments into existing session overlays; unrelated session values remain intact. Rejects empty/duplicate/oversized selections and latches routes on failure. */
+    bool SynchronizeIniEdits(std::span<const IniValueEdit> edits, DWORD& error);
 
     /**
      * @brief Settles a transaction without changing originals or overlays and releases its routing lock.

@@ -33,6 +33,8 @@ namespace helen
             std::string Id;
             /** @brief Absolute address of the overwritten hook target. */
             std::uintptr_t TargetAddress = 0;
+            /** @brief Exact owned overwrite span, independent of the blob's possibly different resume offset. */
+            std::size_t OverwriteLength = 0;
             /** @brief Absolute base address of the mutable installed blob bytes. */
             std::uintptr_t BlobAddress = 0;
             /** @brief Absolute address that the inline detour jumps to before the blob payload runs. */
@@ -76,6 +78,8 @@ namespace helen
          * @return Immutable installed hook debug view list.
          */
         const std::vector<InstalledHookDebugView>& GetInstalledHooks() const noexcept;
+        /** @brief Rejects invalid ranges or overlap with any installed target before another startup subsystem claims executable bytes. */
+        void RequireUnclaimedRange(std::uintptr_t address, std::size_t length) const;
 
     private:
         /** @brief Shared relocator used to materialize declarative blob fixups before installation. */

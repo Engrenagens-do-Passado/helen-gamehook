@@ -1,0 +1,340 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "reviewedAt": "2026-12-25",
+  "platform": "windows",
+  "provenance": "observed",
+  "gameId": "batman-arkham-knight",
+  "title": "Batman Arkham Knight",
+  "build": "steam-13250859",
+  "sources": [
+    "repo:docs/accessible-captions.md",
+    "repo:games/HelenBatmanKnight/README.md",
+    "repo:games/HelenBatmanKnight/MovieClock.cpp",
+    "repo:games/HelenBatmanKnight/HudMatcher.cpp"
+  ],
+  "features": {
+    "text.subtitles": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "Opção Subtitles em Audio Options. Verificado em inglês na lanchonete. Ajuste manual no jogo."
+    },
+    "text.speaker_names": {
+      "status": "unknown",
+      "note": "O jogo mostrou Officer Owens e Waitress. Ainda não foi verificado um controle separado de nomes."
+    }
+  },
+  "overrides": [
+    {
+      "when": {
+        "modes": [
+          "movie"
+        ],
+        "languages": [
+          "en"
+        ],
+        "mods": [
+          "batman-knight-movie-captions"
+        ]
+      },
+      "features": {
+        "text.subtitles": {
+          "status": "supported",
+          "implementation": "mod",
+          "fixed": true,
+          "note": "Vídeos USM reconhecidos na janela do Knight. Validado no segundo vídeo da abertura pelo Proton. As falas de gameplay usam um sistema separado."
+        },
+        "text.subtitle_opacity": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.background",
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 4,
+            "step": 1,
+            "unit": "level"
+          },
+          "mapping": {
+            "kind": "piecewise",
+            "points": [
+              {
+                "intent": 0,
+                "native": 0
+              },
+              {
+                "intent": 1,
+                "native": 4
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Vídeos USM reconhecidos na janela do Knight. Validado no segundo vídeo da abertura pelo Proton. As falas de gameplay usam um sistema separado."
+        },
+        "text.subtitle_language": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.captionLanguage",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              1,
+              2
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": "pt-BR",
+                "native": 1
+              },
+              {
+                "intent": "en",
+                "native": 2
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Vídeos USM reconhecidos na janela do Knight. Validado no segundo vídeo da abertura pelo Proton. As falas de gameplay usam um sistema separado."
+        },
+        "text.subtitle_size": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.size",
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 5,
+            "step": 1
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": "small",
+                "native": 0
+              },
+              {
+                "intent": "medium",
+                "native": 1
+              },
+              {
+                "intent": "large",
+                "native": 2
+              },
+              {
+                "intent": "x_large",
+                "native": 3
+              },
+              {
+                "intent": "xx_large",
+                "native": 4
+              },
+              {
+                "intent": "xxx_large",
+                "native": 5
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Vídeos USM reconhecidos na janela do Knight. Validado no segundo vídeo da abertura pelo Proton. As falas de gameplay usam um sistema separado."
+        }
+      }
+    },
+    {
+      "when": {
+        "modes": [
+          "single_player"
+        ],
+        "languages": [
+          "en"
+        ],
+        "mods": [
+          "batman-knight-gameplay-captions"
+        ]
+      },
+      "features": {
+        "text.subtitles": {
+          "status": "partial",
+          "implementation": "mod",
+          "fixed": true,
+          "note": "Apenas no painel de falas reconhecidas em 1280x720 com legendas nativas em inglês ligadas. Nomes do HUD em inglês. Seis falas confirmadas na lanchonete."
+        },
+        "text.speaker_names": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.names",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              0,
+              1
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": true,
+                "native": 1
+              },
+              {
+                "intent": false,
+                "native": 0
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Apenas no painel de falas reconhecidas em 1280x720 com legendas nativas em inglês ligadas. Nomes do HUD em inglês. Seis falas confirmadas na lanchonete."
+        },
+        "text.speaker_colors": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.colors",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              0,
+              1
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": true,
+                "native": 1
+              },
+              {
+                "intent": false,
+                "native": 0
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Apenas no painel de falas reconhecidas em 1280x720 com legendas nativas em inglês ligadas. Nomes do HUD em inglês. Seis falas confirmadas na lanchonete.",
+          "dependencies": [
+            {
+              "feature": "text.speaker_names",
+              "equals": true
+            }
+          ]
+        },
+        "text.subtitle_opacity": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.background",
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 4,
+            "step": 1,
+            "unit": "level"
+          },
+          "mapping": {
+            "kind": "piecewise",
+            "points": [
+              {
+                "intent": 0,
+                "native": 0
+              },
+              {
+                "intent": 1,
+                "native": 4
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Apenas no painel de falas reconhecidas em 1280x720 com legendas nativas em inglês ligadas. Nomes do HUD em inglês. Seis falas confirmadas na lanchonete."
+        },
+        "text.subtitle_language": {
+          "status": "partial",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.captionLanguage",
+          "configuration": {
+            "type": "integer",
+            "options": [
+              1,
+              2
+            ]
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": "pt-BR",
+                "native": 1
+              },
+              {
+                "intent": "en",
+                "native": 2
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Apenas no painel de falas reconhecidas em 1280x720 com legendas nativas em inglês ligadas. Nomes do HUD em inglês. Seis falas confirmadas na lanchonete."
+        },
+        "text.subtitle_size": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "knight.size",
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 5,
+            "step": 1
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": "small",
+                "native": 0
+              },
+              {
+                "intent": "medium",
+                "native": 1
+              },
+              {
+                "intent": "large",
+                "native": 2
+              },
+              {
+                "intent": "x_large",
+                "native": 3
+              },
+              {
+                "intent": "xx_large",
+                "native": 4
+              },
+              {
+                "intent": "xxx_large",
+                "native": 5
+              }
+            ]
+          },
+          "requiresRestart": true,
+          "adjustableDuringGameplay": false,
+          "note": "Apenas no painel de falas reconhecidas em 1280x720 com legendas nativas em inglês ligadas. Nomes do HUD em inglês. Seis falas confirmadas na lanchonete."
+        }
+      }
+    }
+  ]
+}

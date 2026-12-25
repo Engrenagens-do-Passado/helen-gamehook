@@ -1,4 +1,5 @@
 #include <HelenHook/ActivePackSetBuilder.h>
+#include <HelenHook/SharedHookAdmission.h>
 
 #include <algorithm>
 #include <cctype>
@@ -173,10 +174,10 @@ namespace helen
         std::map<std::string, std::string> binding_owners;
         std::map<std::string, std::string> observer_owners;
         std::map<std::string, std::string> startup_script_owners;
-        std::map<std::string, std::string> hook_owners;
         std::map<std::string, std::string> virtual_file_owners;
         std::map<std::string, std::string> file_write_route_id_owners;
         std::map<std::string, std::string> file_write_route_target_owners;
+        std::map<std::string, std::string> persistent_ini_key_owners;
         std::map<std::string, std::string> texture_id_owners;
         std::map<std::string, std::string> texture_match_owners;
         std::set<std::string> missing_path_set;
@@ -198,6 +199,14 @@ namespace helen
         for (const LoadedBuildPack& pack : loaded_pack_set.Packs)
         {
             merged_pack_set.LoadedPacks.push_back(pack);
+            if (pack.Build.ExternalInterface) {
+                if (merged_pack_set.ExternalInterface &&
+                    !merged_pack_set.ExternalInterface->IsEquivalent(*pack.Build.ExternalInterface)) {
+                    failure_reason = "Conflicting external interface descriptors in active packs.";
+                    return false;
+                }
+                merged_pack_set.ExternalInterface = pack.Build.ExternalInterface;
+            }
             merged_pack_set.EnableD3d9TextureReplacementHooks =
                 merged_pack_set.EnableD3d9TextureReplacementHooks || pack.Build.EnableD3d9TextureReplacementHooks;
             merged_pack_set.EnableD3d9TextureHashLogging =
@@ -272,7 +281,7 @@ namespace helen
             }
 
             for (const std::string& profile_id : pack.Build.StartupScriptIds) {
-                if (merged_pack_set.StartupScriptIds.size() >= 8) {
+                if (merged_pack_set.StartupScriptIds.size() + merged_pack_set.LiveScriptIds.size() >= 8) {
                     failure_reason = "Active pack set exceeds the eight startup script limit.";
                     return false;
                 }
@@ -280,6 +289,24 @@ namespace helen
                     return false;
                 }
                 merged_pack_set.StartupScriptIds.push_back(profile_id);
+            }
+
+            if (pack.Build.LiveScriptIds.size() > 1 || (!pack.Build.LiveScriptIds.empty() && !pack.Build.StartupScriptIds.empty())) {
+                failure_reason = "A pack requires one exclusive live script lifecycle, not multiple live or mixed startup workers.";
+                return false;
+            }
+            for (const std::string& profile_id : pack.Build.LiveScriptIds) {
+                if (merged_pack_set.StartupScriptIds.size() + merged_pack_set.LiveScriptIds.size() >= 8) {
+                    failure_reason = "Active pack set exceeds the eight script worker limit.";
+                    return false;
+                }
+                if (profile_id.empty() || profile_id.size() > 128 || profile_id.front() == '.' ||
+                    profile_id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789._-") != std::string::npos) {
+                    failure_reason = "Live script profile identifier is invalid.";
+                    return false;
+                }
+                if (!TryClaimKey(startup_script_owners, profile_id, pack.Pack.Id, "live script profile", failure_reason)) { return false; }
+                merged_pack_set.LiveScriptIds.push_back(profile_id);
             }
 
             for (const std::string& missing_path : pack.Build.MissingPaths)
@@ -307,16 +334,17 @@ namespace helen
 
             for (const HookDefinition& definition : pack.Build.Hooks)
             {
-                if (!TryClaimKey(hook_owners, definition.Id, pack.Pack.Id, "hook id", failure_reason))
-                {
+                if (!definition.HasValidLiveRequirement() || (definition.RequiredLiveInterface &&
+                    (!pack.Build.ExternalInterface || pack.Build.ExternalInterface->Id != *definition.RequiredLiveInterface || pack.Build.LiveScriptIds.size() != 1))) {
+                    failure_reason = "Hook requires a matching own-pack live interface and one live profile request.";
                     return false;
                 }
-
-                merged_pack_set.Hooks.emplace_back(
+                PackScopedHookDefinition candidate(
                     pack.Pack.Id,
                     pack.Build.Id,
                     PackAssetResolver(pack.PackDirectory, pack.BuildDirectory),
                     definition);
+                if (!SharedHookAdmission::TryAppend(merged_pack_set.Hooks, std::move(candidate), failure_reason)) { return false; }
             }
 
             for (const TextureReplacementDefinition& definition : pack.Build.TextureReplacements)
@@ -339,6 +367,28 @@ namespace helen
                     definition);
             }
 
+            std::set<std::string> persistent_ids;
+            for (const PersistentIniSettingDefinition& setting : pack.Build.PersistentIniSettings) {
+                if (setting.Id.empty() || !persistent_ids.insert(setting.Id).second || setting.Paths.empty() || setting.Paths.size() > 8 ||
+                    (setting.Root != "game" && setting.Root != "documents") || setting.Section.empty() || setting.Key.empty()) {
+                    failure_reason = "Invalid persistent INI setting ownership declaration";
+                    return false;
+                }
+                for (const auto& path : setting.Paths) {
+                    const std::string normalized_path = NormalizeGamePathText(path.generic_string());
+                    if (setting.Root == "game") {
+                        for (const std::string& occupied : occupied_game_file_targets) {
+                            if (IsEffectiveGamePathOverlap(normalized_path, occupied)) {
+                                failure_reason = BuildConflictReason("persistent INI candidate", normalized_path, pack.Pack.Id, "virtual-or-missing-file");
+                                return false;
+                            }
+                        }
+                    }
+                    const std::string target = setting.Root + "|" + normalized_path + "|" +
+                        std::to_string(setting.Section.size()) + ":" + ToLowerAscii(setting.Section) + "|" + ToLowerAscii(setting.Key);
+                    if (!TryClaimKey(persistent_ini_key_owners, target, pack.Pack.Id, "persistent INI key", failure_reason)) { return false; }
+                }
+            }
             for (const FileWriteRouteDefinition& definition : pack.Build.FileWriteRoutes)
             {
                 if (!TryClaimKey(file_write_route_id_owners, NormalizeGamePathText(definition.Id), pack.Pack.Id,

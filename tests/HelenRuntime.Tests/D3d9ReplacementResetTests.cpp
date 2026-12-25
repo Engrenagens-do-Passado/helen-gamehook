@@ -1,4 +1,5 @@
 #include <HelenHook/D3d9TextureReplacementHookSet.h>
+#include <HelenHook/D3d9VsyncBinding.h>
 #include <HelenHook/Log.h>
 #include <wrl/client.h>
 #include <array>
@@ -131,8 +132,17 @@ namespace {
         RequireSuccess(direct3d->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, window.get(),
             D3DCREATE_SOFTWARE_VERTEXPROCESSING, &parameters, device.GetAddressOf()), "Create pack-free device");
         ExpectPresentation(*device.Get(), D3DPRESENT_INTERVAL_IMMEDIATE, 640, 480);
-        Expect(helen::D3d9TextureReplacementHookSet::TrySetVsyncOverride(*device.Get(), helen::D3d9VsyncOverride::ForceOn),
-            "Registered device could not publish menu VSync override");
+        const helen::D3d9VsyncBinding vsync(*device.Get());
+        vsync.RequireReady();
+        Expect(!vsync.ReadEnabled(), "VSync binding read policy rather than actual immediate presentation");
+        Expect(helen::D3d9TextureReplacementHookSet::CanSetVsyncOverride(*device.Get()),
+            "Registered idle device failed read-only VSync preflight");
+        Expect(hooks.PresentationPolicy().GetVsyncOverride() == helen::D3d9VsyncOverride::ForceOff,
+            "VSync preflight mutated presentation policy");
+        vsync.Publish(true);
+        bool notApplied = false;
+        try { vsync.Verify(true); } catch (const std::runtime_error&) { notApplied = true; }
+        Expect(notApplied, "Publishing VSync incorrectly counted as an applied reset");
         bool invalid_rejected = false;
         try { (void)helen::D3d9TextureReplacementHookSet::TrySetVsyncOverride(*device.Get(), static_cast<helen::D3d9VsyncOverride>(999)); }
         catch (const std::invalid_argument&) { invalid_rejected = true; }
@@ -143,13 +153,25 @@ namespace {
         parameters.PresentationInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
         RequireSuccess(device->Reset(&parameters), "Reset pack-free device");
         ExpectPresentation(*device.Get(), D3DPRESENT_INTERVAL_ONE, 800, 600);
-        Expect(helen::D3d9TextureReplacementHookSet::TrySetVsyncOverride(*device.Get(), helen::D3d9VsyncOverride::ForceOff),
-            "Could not select VSync off for identical-size reset");
+        vsync.Verify(true);
+        vsync.Publish(false);
+        notApplied = false;
+        try { vsync.Verify(false); } catch (const std::runtime_error&) { notApplied = true; }
+        Expect(notApplied, "Publishing VSync off incorrectly counted as an applied reset");
         ExpectPresentation(*device.Get(), D3DPRESENT_INTERVAL_ONE, 800, 600);
         parameters.PresentationInterval = D3DPRESENT_INTERVAL_ONE;
         RequireSuccess(device->Reset(&parameters), "Reset identical dimensions with VSync off");
         ExpectPresentation(*device.Get(), D3DPRESENT_INTERVAL_IMMEDIATE, 800, 600);
+        vsync.Verify(false);
         hooks.Remove();
+        bool retired = false;
+        try { vsync.RequireReady(); } catch (const std::runtime_error&) { retired = true; }
+        Expect(retired, "VSync binding accepted a retired hook owner");
+        retired = false;
+        try { vsync.Publish(true); } catch (const std::runtime_error&) { retired = true; }
+        Expect(retired, "VSync binding published through a retired hook owner");
+        Expect(!helen::D3d9TextureReplacementHookSet::CanSetVsyncOverride(*device.Get()),
+            "Retired hook owner passed VSync preflight");
         Expect(!helen::D3d9TextureReplacementHookSet::TrySetVsyncOverride(*device.Get(), helen::D3d9VsyncOverride::ForceOn),
             "Retired hook owner accepted menu selection");
         Expect(hooks.PresentationPolicy().GetVsyncOverride() == helen::D3d9VsyncOverride::ForceOff,

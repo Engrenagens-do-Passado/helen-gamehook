@@ -1,0 +1,784 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Game accessibility manifest 0.2.0",
+  "$defs": {
+    "feature": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "supported",
+            "partial",
+            "unsupported",
+            "unknown",
+            "not_applicable"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^https?://[^ ]+$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "modes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{1,8})*$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "levels": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "implementation": {
+          "enum": [
+            "native",
+            "system",
+            "external"
+          ]
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "partial"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "note"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "unsupported",
+                  "unknown",
+                  "not_applicable"
+                ]
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "status",
+                "note",
+                "sources"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "schemaVersion": {
+      "const": "0.2.0"
+    },
+    "gameId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "platform": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "build": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "reviewedAt": {
+      "type": "string",
+      "format": "date"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^https?://[^ ]+$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "features": {
+      "type": "object",
+      "properties": {
+        "audio.bass": {
+          "title": "Ajuste de graves",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.controller_speaker": {
+          "title": "Volume do alto-falante do controle",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.description": {
+          "title": "Audiodescrição de cenas",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.description_volume": {
+          "title": "Volume da audiodescrição",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.dialogue": {
+          "title": "Volume de diálogo",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.effects": {
+          "title": "Ajuste de efeitos sonoros",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.hyperacusis_filter": {
+          "title": "Filtro de frequências agudas para hiperacusia",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.impacts": {
+          "title": "Volume dos impactos",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.master": {
+          "title": "Volume geral",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.menu_narration": {
+          "title": "Narração de menus",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.mono": {
+          "title": "Saída mono",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.music": {
+          "title": "Volume musical",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.narration_speed": {
+          "title": "Velocidade da narração",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.narration_voice": {
+          "title": "Voz da narração",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.narration_volume": {
+          "title": "Volume da narração",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.night_mode": {
+          "title": "Modo noturno com compressão da faixa dinâmica",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.opponents": {
+          "title": "Volume dos carros adversários",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.tinnitus_reduction": {
+          "title": "Redução de zumbido simulado",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.tires": {
+          "title": "Volume dos pneus",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.treble": {
+          "title": "Ajuste de agudos",
+          "$ref": "#/$defs/feature"
+        },
+        "audio.ui": {
+          "title": "Volume da interface",
+          "$ref": "#/$defs/feature"
+        },
+        "camera.bobbing": {
+          "title": "Oscilação vertical da câmera",
+          "$ref": "#/$defs/feature"
+        },
+        "camera.follow_speed": {
+          "title": "Velocidade de acompanhamento",
+          "$ref": "#/$defs/feature"
+        },
+        "camera.motion": {
+          "title": "Redução de movimento artificial da câmera",
+          "$ref": "#/$defs/feature"
+        },
+        "camera.motion_tunneling": {
+          "title": "Redução da visão periférica durante deslocamento rápido",
+          "$ref": "#/$defs/feature"
+        },
+        "camera.shake": {
+          "title": "Tremores da câmera",
+          "$ref": "#/$defs/feature"
+        },
+        "camera.sway": {
+          "title": "Balanço lateral da câmera",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.aim_assist": {
+          "title": "Assistência de mira",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.enemy_health": {
+          "title": "Redução da vida dos inimigos",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.enemy_projectile_speed": {
+          "title": "Velocidade dos projéteis inimigos",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.immortality": {
+          "title": "Impedir a morte do personagem",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.incoming_damage": {
+          "title": "Redução do dano recebido",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.lock_duration": {
+          "title": "Duração da trava de alvo",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.lock_on": {
+          "title": "Trava de alvo",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.melee_magnetism": {
+          "title": "Aproximação assistida em ataques corpo a corpo",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.one_hit_kill": {
+          "title": "Derrotar inimigos com um golpe",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.one_hit_stagger": {
+          "title": "Quebrar postura com um golpe",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.outgoing_damage": {
+          "title": "Ajuste do dano causado",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.perfect_dodge_window": {
+          "title": "Janela de tempo para esquiva perfeita",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.stagger_strength": {
+          "title": "Intensidade da quebra de postura",
+          "$ref": "#/$defs/feature"
+        },
+        "combat.vehicle_aim": {
+          "title": "Mira assistida em veículos",
+          "$ref": "#/$defs/feature"
+        },
+        "communication.speech_to_text": {
+          "title": "Transcrição do chat de voz",
+          "$ref": "#/$defs/feature"
+        },
+        "communication.text_to_speech": {
+          "title": "Leitura do chat de texto",
+          "$ref": "#/$defs/feature"
+        },
+        "driving.abs": {
+          "title": "Freios ABS configuráveis",
+          "$ref": "#/$defs/feature"
+        },
+        "driving.autopilot": {
+          "title": "Condução automática até o destino",
+          "$ref": "#/$defs/feature"
+        },
+        "driving.braking": {
+          "title": "Frenagem assistida",
+          "$ref": "#/$defs/feature"
+        },
+        "driving.damage": {
+          "title": "Redução dos danos do veículo",
+          "$ref": "#/$defs/feature"
+        },
+        "driving.fuel": {
+          "title": "Consumo de combustível configurável",
+          "$ref": "#/$defs/feature"
+        },
+        "driving.racing_line": {
+          "title": "Trajetória recomendada na pista",
+          "$ref": "#/$defs/feature"
+        },
+        "driving.shifting": {
+          "title": "Troca automática de marchas",
+          "$ref": "#/$defs/feature"
+        },
+        "driving.speed_limiter": {
+          "title": "Limitador de velocidade adaptativo",
+          "$ref": "#/$defs/feature"
+        },
+        "driving.stability": {
+          "title": "Controle de estabilidade",
+          "$ref": "#/$defs/feature"
+        },
+        "driving.steering": {
+          "title": "Automação do esterçamento",
+          "$ref": "#/$defs/feature"
+        },
+        "driving.tire_wear": {
+          "title": "Desgaste dos pneus configurável",
+          "$ref": "#/$defs/feature"
+        },
+        "driving.traction": {
+          "title": "Controle de tração",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.ai_aggression": {
+          "title": "Limite de agressividade dos adversários",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.ai_difficulty": {
+          "title": "Dificuldade da inteligência artificial",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.assist_achievements": {
+          "title": "Conquistas disponíveis com assistência",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.assist_mid_session": {
+          "title": "Ajustes de assistência durante a partida",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.assist_presets": {
+          "title": "Perfis de assistência",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.auto_stand": {
+          "title": "Levantar ao iniciar corrida",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.manual_save": {
+          "title": "Salvamento manual",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.movement_speed": {
+          "title": "Velocidade padrão de deslocamento",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.pause": {
+          "title": "Pausa durante a partida",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.power_recovery": {
+          "title": "Velocidade de recuperação de energia",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.rewind": {
+          "title": "Retroceder e retomar a partida",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.simplified_minigames": {
+          "title": "Minijogos simplificados",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.skip_sequence": {
+          "title": "Pular sequência difícil",
+          "$ref": "#/$defs/feature"
+        },
+        "gameplay.speed": {
+          "title": "Ajuste da velocidade do jogo",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.center_dot": {
+          "title": "Ponto central permanente",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.controller_icons": {
+          "title": "Seleção dos ícones de botões do controle",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.map": {
+          "title": "Mapa configurável",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.marker_size": {
+          "title": "Tamanho dos marcadores no mundo",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.minimap_size": {
+          "title": "Tamanho do minimapa",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.pit": {
+          "title": "Avisos dos boxes",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.projectile_path": {
+          "title": "Trajetória de arremesso",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.proximity": {
+          "title": "Setas de proximidade",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.reticle_opacity": {
+          "title": "Opacidade da mira",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.reticle_shape": {
+          "title": "Formato da retícula",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.reticle_size": {
+          "title": "Tamanho da retícula",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.reticle_visibility": {
+          "title": "Visibilidade da mira",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.speedometer": {
+          "title": "Formato do velocímetro",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.track_warning": {
+          "title": "Aviso de perigo na pista",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.units": {
+          "title": "Unidades de medida",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.vehicle_names": {
+          "title": "Nomes sobre os veículos",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.visibility": {
+          "title": "Visibilidade de componentes da interface",
+          "$ref": "#/$defs/feature"
+        },
+        "hud.wrong_way": {
+          "title": "Aviso de sentido errado",
+          "$ref": "#/$defs/feature"
+        },
+        "input.adaptive_controller": {
+          "title": "Suporte ao Xbox Adaptive Controller",
+          "$ref": "#/$defs/feature"
+        },
+        "input.aim_curve": {
+          "title": "Curva de resposta da mira",
+          "$ref": "#/$defs/feature"
+        },
+        "input.aim_sensitivity": {
+          "title": "Sensibilidade da mira",
+          "$ref": "#/$defs/feature"
+        },
+        "input.deadzone": {
+          "title": "Zona morta configurável",
+          "$ref": "#/$defs/feature"
+        },
+        "input.dpad_steering": {
+          "title": "Direção no direcional digital",
+          "$ref": "#/$defs/feature"
+        },
+        "input.fishing_alternative": {
+          "title": "Alternativas à rotação do analógico na pesca",
+          "$ref": "#/$defs/feature"
+        },
+        "input.focus_single_button": {
+          "title": "Ativar foco com um botão",
+          "$ref": "#/$defs/feature"
+        },
+        "input.full_remap": {
+          "title": "Remapeamento completo dos comandos",
+          "$ref": "#/$defs/feature"
+        },
+        "input.hold_delay": {
+          "title": "Atraso para reconhecer uma pressão longa",
+          "$ref": "#/$defs/feature"
+        },
+        "input.hold_instead_of_taps": {
+          "title": "Segurar em vez de repetir toques",
+          "$ref": "#/$defs/feature"
+        },
+        "input.hold_multiplier": {
+          "title": "Redução do tempo de pressão",
+          "$ref": "#/$defs/feature"
+        },
+        "input.hold_to_toggle": {
+          "title": "Alternância em vez de manter pressionado",
+          "$ref": "#/$defs/feature"
+        },
+        "input.invert_x": {
+          "title": "Inverter eixo horizontal da câmera",
+          "$ref": "#/$defs/feature"
+        },
+        "input.invert_y": {
+          "title": "Inverter eixo vertical da câmera",
+          "$ref": "#/$defs/feature"
+        },
+        "input.layouts": {
+          "title": "Layouts alternativos de controle",
+          "$ref": "#/$defs/feature"
+        },
+        "input.left_handed": {
+          "title": "Layout para canhotos",
+          "$ref": "#/$defs/feature"
+        },
+        "input.look_sensitivity": {
+          "title": "Sensibilidade da câmera",
+          "$ref": "#/$defs/feature"
+        },
+        "input.remap": {
+          "title": "Remapeamento de comandos disponíveis",
+          "$ref": "#/$defs/feature"
+        },
+        "input.single_stick": {
+          "title": "Jogabilidade com um analógico",
+          "$ref": "#/$defs/feature"
+        },
+        "input.swap_clutch": {
+          "title": "Troca de embreagem e freio de mão",
+          "$ref": "#/$defs/feature"
+        },
+        "input.swap_gears": {
+          "title": "Inversão dos comandos de troca de marcha",
+          "$ref": "#/$defs/feature"
+        },
+        "input.swap_sticks": {
+          "title": "Troca entre analógicos esquerdo e direito",
+          "$ref": "#/$defs/feature"
+        },
+        "input.tap_multiplier": {
+          "title": "Multiplicador de toques",
+          "$ref": "#/$defs/feature"
+        },
+        "input.toggle_aim": {
+          "title": "Alternar mira com um toque",
+          "$ref": "#/$defs/feature"
+        },
+        "input.toggle_interact": {
+          "title": "Alternar interação com um toque",
+          "$ref": "#/$defs/feature"
+        },
+        "input.toggle_nitro": {
+          "title": "Alternar nitro com um toque",
+          "$ref": "#/$defs/feature"
+        },
+        "input.trigger_resistance": {
+          "title": "Resistência dos gatilhos adaptativos",
+          "$ref": "#/$defs/feature"
+        },
+        "input.trigger_vibration": {
+          "title": "Vibração dos gatilhos adaptativos",
+          "$ref": "#/$defs/feature"
+        },
+        "input.vibration": {
+          "title": "Ajuste ou desativação da vibração",
+          "$ref": "#/$defs/feature"
+        },
+        "navigation.gps_tones": {
+          "title": "Avisos sonoros de curva",
+          "$ref": "#/$defs/feature"
+        },
+        "navigation.gps_voice": {
+          "title": "Instruções de GPS faladas",
+          "$ref": "#/$defs/feature"
+        },
+        "navigation.turn_indicator": {
+          "title": "Indicação visual de curva no GPS",
+          "$ref": "#/$defs/feature"
+        },
+        "text.closed_captions": {
+          "title": "Legendas de sons não verbais",
+          "$ref": "#/$defs/feature"
+        },
+        "text.language": {
+          "title": "Seleção de idioma do texto",
+          "$ref": "#/$defs/feature"
+        },
+        "text.localized_overlay": {
+          "title": "Sobreposição de texto localizado",
+          "$ref": "#/$defs/feature"
+        },
+        "text.sign_language": {
+          "title": "Interpretação em língua de sinais",
+          "$ref": "#/$defs/feature"
+        },
+        "text.speaker_names": {
+          "title": "Identificação de falantes",
+          "$ref": "#/$defs/feature"
+        },
+        "text.subtitle_background": {
+          "title": "Fundo das legendas",
+          "$ref": "#/$defs/feature"
+        },
+        "text.subtitle_size": {
+          "title": "Tamanho das legendas",
+          "$ref": "#/$defs/feature"
+        },
+        "text.subtitles": {
+          "title": "Legendas de diálogo",
+          "$ref": "#/$defs/feature"
+        },
+        "text.ui_size": {
+          "title": "Tamanho do texto da interface",
+          "$ref": "#/$defs/feature"
+        },
+        "video.alert_effects": {
+          "title": "Intensidade dos efeitos de alerta",
+          "$ref": "#/$defs/feature"
+        },
+        "video.brightness": {
+          "title": "Ajuste da luminosidade",
+          "$ref": "#/$defs/feature"
+        },
+        "video.color_ui": {
+          "title": "Intensidade da compensação de cores na interface",
+          "$ref": "#/$defs/feature"
+        },
+        "video.color_world": {
+          "title": "Intensidade da compensação de cores no cenário",
+          "$ref": "#/$defs/feature"
+        },
+        "video.colorblind": {
+          "title": "Paletas para daltonismo",
+          "$ref": "#/$defs/feature"
+        },
+        "video.damage_effects": {
+          "title": "Intensidade de efeitos ao receber dano",
+          "$ref": "#/$defs/feature"
+        },
+        "video.dark_flash": {
+          "title": "Substituição de clarão por escurecimento",
+          "$ref": "#/$defs/feature"
+        },
+        "video.depth_of_field": {
+          "title": "Controle de profundidade de campo",
+          "$ref": "#/$defs/feature"
+        },
+        "video.film_grain": {
+          "title": "Controle de granulação",
+          "$ref": "#/$defs/feature"
+        },
+        "video.flash_reduction": {
+          "title": "Redução geral de flashes",
+          "$ref": "#/$defs/feature"
+        },
+        "video.high_contrast": {
+          "title": "Destaque de elementos com alto contraste",
+          "$ref": "#/$defs/feature"
+        },
+        "video.lens_distortion": {
+          "title": "Controle da distorção de lente",
+          "$ref": "#/$defs/feature"
+        },
+        "video.motion_blur": {
+          "title": "Intensidade do desfoque de movimento",
+          "$ref": "#/$defs/feature"
+        },
+        "video.vignette": {
+          "title": "Controle de escurecimento das bordas",
+          "$ref": "#/$defs/feature"
+        },
+        "wheel.axis_inversion": {
+          "title": "Inversão de eixos do volante ou pedais",
+          "$ref": "#/$defs/feature"
+        },
+        "wheel.centering": {
+          "title": "Força de centralização do volante",
+          "$ref": "#/$defs/feature"
+        },
+        "wheel.damping": {
+          "title": "Amortecimento do volante",
+          "$ref": "#/$defs/feature"
+        },
+        "wheel.force_feedback": {
+          "title": "Intensidade do retorno de força",
+          "$ref": "#/$defs/feature"
+        },
+        "wheel.linearity": {
+          "title": "Linearidade da direção",
+          "$ref": "#/$defs/feature"
+        },
+        "wheel.sensitivity": {
+          "title": "Sensibilidade da direção",
+          "$ref": "#/$defs/feature"
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-[a-z0-9_-]+[.][a-z][a-z0-9_.-]*$": {
+          "$ref": "#/$defs/feature"
+        }
+      },
+      "minProperties": 1
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "gameId",
+    "title",
+    "platform",
+    "features"
+  ],
+  "additionalProperties": false
+}

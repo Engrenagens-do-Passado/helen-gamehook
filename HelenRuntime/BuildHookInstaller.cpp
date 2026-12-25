@@ -1,5 +1,6 @@
 #include <HelenHook/BuildHookInstaller.h>
 #include <HelenHook/DebugHookCallbacks.h>
+#include <HelenHook/Log.h>
 #include <HelenHook/Pattern.h>
 
 #include <cctype>
@@ -8,6 +9,7 @@
 #include <fstream>
 #include <limits>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -481,28 +483,35 @@ namespace helen
             SectionView search_section;
             if (!TryResolveTargetAddress(hook, *module, target_address, search_section))
             {
+                Logf(L"[hooks] %hs: unresolved target", hook.Id.c_str());
                 Remove();
                 return false;
             }
 
             if (!ValidateExpectedBytes(hook, target_address, search_section))
             {
-                Remove();
-                return false;
-            }
-
-            const std::optional<std::filesystem::path> blob_path = scoped_hook.AssetResolver.Resolve(hook.Blob.AssetPath);
-            if (!blob_path.has_value())
-            {
+                Logf(L"[hooks] %hs: loaded code does not match the expected instructions", hook.Id.c_str());
                 Remove();
                 return false;
             }
 
             std::vector<std::uint8_t> blob_bytes;
-            if (!TryReadBlobBytes(*blob_path, blob_bytes))
-            {
+            if (hook.Shared) {
+                if (!scoped_hook.SharedBlob || scoped_hook.SharedBlob->empty() || scoped_hook.SharedBlob->size() > 1048576) {
+                    Remove();
+                    return false;
+                }
+                blob_bytes = *scoped_hook.SharedBlob;
+            } else if (scoped_hook.SharedBlob) {
                 Remove();
                 return false;
+            } else {
+                const std::optional<std::filesystem::path> blob_path = scoped_hook.AssetResolver.Resolve(hook.Blob.AssetPath);
+                if (!blob_path || !TryReadBlobBytes(*blob_path, blob_bytes)) {
+                    Logf(L"[hooks] %hs: missing or unreadable native asset", hook.Id.c_str());
+                    Remove();
+                    return false;
+                }
             }
 
             if (hook.Blob.EntryOffset >= blob_bytes.size())
@@ -603,6 +612,7 @@ namespace helen
             InstalledHookDebugView installed_hook_view;
             installed_hook_view.Id = hook.Id;
             installed_hook_view.TargetAddress = target_address;
+            installed_hook_view.OverwriteLength = hook.OverwriteLength;
             installed_hook_view.BlobAddress = blob_address;
             installed_hook_view.EntryAddress = probe_address;
             installed_hook_view.ResumeAddress = target_address + hook.ResumeOffsetFromTarget;
@@ -614,6 +624,21 @@ namespace helen
         }
 
         return true;
+    }
+
+    void BuildHookInstaller::RequireUnclaimedRange(std::uintptr_t address, std::size_t length) const {
+        if (address == 0 || length == 0 || length > std::numeric_limits<std::uintptr_t>::max() - address) {
+            throw std::invalid_argument("Startup code claim requires a bounded nonempty address range");
+        }
+        for (const InstalledHookDebugView& hook : installed_hook_views_) {
+            if (hook.TargetAddress == 0 || hook.OverwriteLength == 0 ||
+                hook.OverwriteLength > std::numeric_limits<std::uintptr_t>::max() - hook.TargetAddress) {
+                throw std::logic_error("Installed hook has invalid ownership extent");
+            }
+            if (address < hook.TargetAddress + hook.OverwriteLength && hook.TargetAddress < address + length) {
+                throw std::invalid_argument("Startup code claim overlaps an installed pack hook");
+            }
+        }
     }
 
     void BuildHookInstaller::Remove()

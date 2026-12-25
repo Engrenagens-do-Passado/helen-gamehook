@@ -53,6 +53,10 @@ namespace
 
     /** @brief Vtable index of `IDirect3DDevice9::Reset`. */
     constexpr std::size_t Direct3d9ResetVtableIndex = 16;
+    /** @brief IDirect3DDevice9::Present follows Reset in the public D3D9 interface. */
+    constexpr std::size_t Direct3d9PresentVtableIndex = 17;
+    /** @brief Internal panel uploads must not become game texture candidates or overwrite tracked stage bindings. */
+    thread_local IDirect3DDevice9* g_presenting_panel = nullptr;
 
     /** @brief Vtable index of `IDirect3DDevice9::GetDirect3D`. */
     constexpr std::size_t Direct3d9GetDirect3DVtableIndex = 6;
@@ -2224,7 +2228,7 @@ namespace
         context->ShadowVtable = context->OriginalVtableStorage;
         for (const auto& [slot_index, replacement] : overrides)
         {
-            if (slot_index < context->ShadowVtable.size())
+            if (replacement != nullptr && slot_index < context->ShadowVtable.size())
             {
                 context->ShadowVtable[slot_index] = replacement;
             }
@@ -2419,6 +2423,12 @@ namespace helen
         if (active_instance_ == nullptr || context == nullptr || context->ResetInProgress) { return false; }
         active_instance_->PresentationOverrides.SetVsyncOverride(mode);
         return true;
+    }
+
+    bool D3d9TextureReplacementHookSet::CanSetVsyncOverride(IDirect3DDevice9& device) {
+        std::lock_guard<std::mutex> lock(g_d3d9_hook_mutex);
+        const Direct3d9DeviceHookContext* const context = FindDeviceHookContext(&device);
+        return active_instance_ != nullptr && context != nullptr && !context->ResetInProgress;
     }
 
     D3d9TextureReplacementHookSet* D3d9TextureReplacementHookSet::Current() noexcept
@@ -3161,6 +3171,9 @@ namespace helen
         D3DFORMAT format, D3DPOOL pool, IDirect3DTexture9** returned_texture, HANDLE* shared_handle) {
         const auto original = reinterpret_cast<Direct3d9CreateTextureFunction>(
             GetOriginalVtableSlot(self, Direct3d9CreateTextureVtableIndex));
+        if (self == g_presenting_panel) {
+            return original(self, width, height, levels, usage, format, pool, returned_texture, shared_handle);
+        }
         if (returned_texture == nullptr) { return D3DERR_INVALIDCALL; }
         *returned_texture = nullptr;
         Microsoft::WRL::ComPtr<IDirect3DTexture9> texture;
@@ -3296,6 +3309,7 @@ namespace helen
         IDirect3DDevice9* self, DWORD stage, IDirect3DBaseTexture9* texture) {
         const auto original = reinterpret_cast<Direct3d9SetTextureFunction>(
             GetOriginalVtableSlot(self, Direct3d9SetTextureVtableIndex));
+        if (self == g_presenting_panel) { return original(self, stage, texture); }
         const bool is_texture = texture != nullptr && texture->GetType() == D3DRTYPE_TEXTURE;
         std::shared_ptr<IDirect3DTexture9> replacement;
         {
@@ -3315,6 +3329,19 @@ namespace helen
             }
         }
         return original(self, stage, replacement ? replacement.get() : texture);
+    }
+
+    HRESULT WINAPI D3d9TextureReplacementHookSet::PresentDetour(IDirect3DDevice9* self, const RECT* source,
+        const RECT* destination, HWND window, const RGNDATA* dirty) {
+        const auto original = reinterpret_cast<decltype(&PresentDetour)>(
+            GetOriginalVtableSlot(self, Direct3d9PresentVtableIndex));
+        auto* active = Current();
+        if (active && active->BeforePresent && !g_presenting_panel) {
+            g_presenting_panel = self;
+            active->BeforePresent(*self);
+            g_presenting_panel = nullptr;
+        }
+        return original(self, source, destination, window, dirty);
     }
 
     HRESULT WINAPI D3d9TextureReplacementHookSet::ResetDetour(
@@ -3858,6 +3885,7 @@ namespace helen
             {
                 {ReleaseVtableIndex, reinterpret_cast<void*>(&DeviceReleaseDetour)},
                 {Direct3d9ResetVtableIndex, reinterpret_cast<void*>(&ResetDetour)},
+                {Direct3d9PresentVtableIndex, BeforePresent ? reinterpret_cast<void*>(&PresentDetour) : nullptr},
                 {Direct3d9CreateTextureVtableIndex, reinterpret_cast<void*>(&CreateTextureDetour)},
                 {Direct3d9UpdateTextureVtableIndex, reinterpret_cast<void*>(&UpdateTextureDetour)},
                 {Direct3d9SetTextureVtableIndex, reinterpret_cast<void*>(&SetTextureDetour)},

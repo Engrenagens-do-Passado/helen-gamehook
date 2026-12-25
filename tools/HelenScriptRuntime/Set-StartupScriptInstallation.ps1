@@ -1,14 +1,17 @@
 param(
     [Parameter(Mandatory=$true)][string]$HelenRoot,
     [Parameter(Mandatory=$true)][string]$ProfileId,
-    [Parameter(Mandatory=$true)][ValidateSet('Install','Remove')][string]$Action
+    [Parameter(Mandatory=$true)][ValidateSet('Install','Remove')][string]$Action,
+    [ValidateSet('Startup','Live')][string]$Kind='Startup'
 )
 $ErrorActionPreference='Stop'
-if ($ProfileId -cnotmatch '^[a-z0-9_-][a-z0-9._-]{0,127}$') { throw 'Invalid startup profile identifier.' }
+if ($ProfileId -cnotmatch '^[a-z0-9_-][a-z0-9._-]{0,127}$') { throw 'Invalid script profile identifier.' }
 $root=[IO.Path]::GetFullPath($HelenRoot)
 if ($root -notmatch '^[A-Za-z]:\\' -or $root.EndsWith('\')) { throw 'Require a local helengamehook directory, not a drive root.' }
-$profilePath="$root\config\startup-profiles\$ProfileId.json"
-if ((Get-Item -LiteralPath $profilePath).Length -gt 16384) { throw 'Startup profile exceeds its size limit.' }
+$profileDirectory=if ($Kind -eq 'Live') { "$root\config\live-profiles" } else { "$root\config\startup-profiles" }
+$profileLimit=if ($Kind -eq 'Live') { 65536 } else { 16384 }
+$profilePath="$profileDirectory\$ProfileId.json"
+if ((Get-Item -LiteralPath $profilePath).Length -gt $profileLimit) { throw 'Script profile exceeds its size limit.' }
 $profile=Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
 if ($profile.schemaVersion -ne 1 -or $profile.id -cne $ProfileId -or
     $profile.containerName -cnotmatch '^HelenHook\.Script\.[0-9a-f]{32}$' -or
@@ -18,7 +21,7 @@ if ($profile.schemaVersion -ne 1 -or $profile.id -cne $ProfileId -or
 }
 if (-not ('StartupScriptSetupNative' -as [type])) { Add-Type -Path "$PSScriptRoot\StartupScriptSetupNative.cs" }
 $worker=[IO.Path]::GetFullPath((Join-Path $root $profile.worker))
-$receiptPath="$root\config\startup-profiles\$ProfileId.installation.json"
+$receiptPath="$profileDirectory\$ProfileId.installation.json"
 $pins=[Collections.Generic.List[IDisposable]]::new()
 $stream=$null
 try {
@@ -32,7 +35,7 @@ try {
     }
     # Receipt moves/writes stay in ordinary pinned descendants of the already pinned installation root.
     $pins.Add([StartupScriptSetupNative]::Pin("$root\config",$true))
-    $pins.Add([StartupScriptSetupNative]::PinReceiptDirectory("$root\config\startup-profiles"))
+    $pins.Add([StartupScriptSetupNative]::PinReceiptDirectory($profileDirectory))
     $image=[StartupScriptSetupNative]::Pin($worker,$false)
     $stream=[IO.FileStream]::new($image,[IO.FileAccess]::Read)
     $sha=[Security.Cryptography.SHA256]::Create()
@@ -53,7 +56,7 @@ try {
                 throw 'Reinstall requires a completed removal receipt with unchanged worker identity and permissions.'
             }
             # Preserve completed ownership history; never archive an active or ambiguous installation.
-            $archivePath="$root\config\startup-profiles\$ProfileId.installation.history.$([Guid]::NewGuid().ToString('N')).json"
+            $archivePath="$profileDirectory\$ProfileId.installation.history.$([Guid]::NewGuid().ToString('N')).json"
             [IO.File]::Move($receiptPath,$archivePath)
         }
         $updated=Get-Acl -LiteralPath $worker
@@ -87,7 +90,7 @@ try {
             [IO.File]::WriteAllText($receiptPath,($receipt | ConvertTo-Json))
             throw
         }
-        Write-Output "Prepared startup profile $ProfileId. Ownership receipt: $receiptPath"
+        Write-Output "Prepared $Kind profile $ProfileId. Ownership receipt: $receiptPath"
     } else {
         $receipt=Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json
         if ($receipt.schemaVersion -ne 1 -or $receipt.worker -cne $worker -or $receipt.sha256 -cne $actualHash -or
@@ -105,7 +108,7 @@ try {
         [StartupScriptSetupNative]::Remove($profile.containerName)
         $receipt.phase='Removed'
         [IO.File]::WriteAllText($receiptPath,($receipt | ConvertTo-Json))
-        Write-Output "Removed owned startup profile $ProfileId; original worker permissions restored. Receipt retained."
+        Write-Output "Removed owned $Kind profile $ProfileId; original worker permissions restored. Receipt retained."
     }
 } finally {
     if ($null -ne $stream) { $stream.Dispose() }

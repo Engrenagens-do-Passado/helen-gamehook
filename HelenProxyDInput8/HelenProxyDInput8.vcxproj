@@ -88,6 +88,15 @@
       <PreprocessorDefinitions>HELEN_ENABLE_SCRIPT_STARTUP;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
+  <Target Name="RequireCityLiveStartup" BeforeTargets="PrepareForBuild"
+          Condition="'$(HelenCityDirectInput)'=='true' and ('$(Platform)'!='Win32' or '$(HelenStartupScripts)'!='true' or '$(HelenLiveScripts)'!='true')">
+    <Error Text="HelenCityDirectInput requires Win32, HelenStartupScripts=true and HelenLiveScripts=true." />
+  </Target>
+  <ItemDefinitionGroup Condition="'$(HelenCityDirectInput)'=='true'">
+    <ClCompile>
+      <PreprocessorDefinitions>HELEN_CITY_DIRECT_INPUT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <None Include="HelenProxyDInput8.def" />
   </ItemGroup>

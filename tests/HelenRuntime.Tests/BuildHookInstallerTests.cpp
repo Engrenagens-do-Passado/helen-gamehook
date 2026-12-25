@@ -2,6 +2,7 @@
 #include <HelenHook/Memory.h>
 #include <HelenHook/PackScopedHookDefinition.h>
 #include <HelenHook/PackAssetResolver.h>
+#include <HelenHook/SharedHookAdmission.h>
 
 #include <array>
 #include <cstdint>
@@ -239,6 +240,16 @@ void RunBuildHookInstallerTests()
         Expect(installed_hooks.size() == 2, "Installed hook debug view count mismatch.");
         Expect(installed_hooks[0].Id == "primary-hook", "Installed hook identifier mismatch.");
         Expect(installed_hooks[0].TargetAddress == primary_address, "Installed hook target address mismatch.");
+        Expect(installed_hooks[0].OverwriteLength == 5, "Installed hook overwrite extent mismatch.");
+        installer.RequireUnclaimedRange(primary_address + 5, 1);
+        bool overlap_rejected = false;
+        try { installer.RequireUnclaimedRange(primary_address - 1, 2); }
+        catch (const std::invalid_argument&) { overlap_rejected = true; }
+        Expect(overlap_rejected, "A startup patch overlapped an installed hook's first byte.");
+        overlap_rejected = false;
+        try { installer.RequireUnclaimedRange(primary_address + 4, 1); }
+        catch (const std::invalid_argument&) { overlap_rejected = true; }
+        Expect(overlap_rejected, "A startup patch overlapped an installed hook's last byte.");
         Expect(installed_hooks[0].BlobAddress != 0, "Installed hook blob address was not recorded.");
         Expect(installed_hooks[0].EntryAddress != 0, "Installed hook entry address was not recorded.");
         Expect(installed_hooks[0].ResumeAddress == primary_address + 5, "Installed hook resume address mismatch.");
@@ -247,6 +258,7 @@ void RunBuildHookInstallerTests()
         Expect(installed_hooks[1].TargetAddress == rollback_address, "Second installed hook target address mismatch.");
 
         installer.Remove();
+        installer.RequireUnclaimedRange(primary_address, 5);
         Expect(ReadBytes(primary_address, 5) == primary_original_bytes, "Primary hook bytes were not restored after Remove.");
         Expect(ReadBytes(rollback_address, 5) == rollback_original_bytes, "Second hook bytes were not restored after Remove.");
         Expect(BuildHookInstallerPrimaryTarget(5) == 12, "Primary hook target no longer behaved correctly after Remove.");
@@ -270,6 +282,25 @@ void RunBuildHookInstallerTests()
         Expect(ReadBytes(primary_address, 5) == primary_original_bytes, "Rollback installer failed to restore the primary hook bytes after the later hook failed.");
         Expect(ReadBytes(rollback_address, 5) == rollback_original_bytes, "Rollback installer changed the secondary hook bytes even though the hook never installed.");
         Expect(BuildHookInstallerRollbackTarget(5) == 18, "Rollback hook target no longer behaved correctly after the failed installation.");
+        helen::PackScopedHookDefinition shared_primary = primary_scoped_hook;
+        shared_primary.Definition.Shared = true;
+        helen::PackScopedHookDefinition shared_second("pack-b", "steam-goty-1.0", second_resolver, shared_primary.Definition);
+        std::vector<helen::PackScopedHookDefinition> shared;
+        std::string failure;
+        Expect(helen::SharedHookAdmission::TryAppend(shared, shared_primary, failure) &&
+            helen::SharedHookAdmission::TryAppend(shared, shared_second, failure) && shared.size() == 1,
+            "Identical shared native hook snapshots failed admission");
+        WriteAllBytes(blob_path, {0xCC, 0xC3});
+        helen::BuildHookInstaller shared_installer;
+        Expect(shared_installer.Install(shared, runtime_values), "Admitted shared snapshot did not install");
+        Expect(shared_installer.GetInstalledHooks().size() == 1 &&
+            ReadBytes(shared_installer.GetInstalledHooks()[0].BlobAddress, 2) == std::vector<std::uint8_t>{0x90, 0xC3},
+            "Shared installation reopened changed on-disk bytes instead of its admitted snapshot");
+        shared_installer.Remove();
+        Expect(ReadBytes(primary_address, 5) == primary_original_bytes, "Shared hook removal did not restore original target bytes");
+        shared[0].SharedBlob.reset();
+        Expect(!shared_installer.Install(shared, runtime_values) && ReadBytes(primary_address, 5) == primary_original_bytes,
+            "Shared installation silently reread an asset without an admitted snapshot");
     }
     catch (...)
     {

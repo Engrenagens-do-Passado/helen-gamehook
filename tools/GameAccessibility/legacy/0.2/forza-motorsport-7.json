@@ -1,0 +1,187 @@
+{
+  "$schema": "./accessibility.schema.json",
+  "schemaVersion": "0.2.0",
+  "gameId": "forza-motorsport-7",
+  "title": "Forza Motorsport 7",
+  "platform": "xbox_one",
+  "reviewedAt": "2026-12-22",
+  "sources": [
+    "https://support.forza.net/hc/en-us/articles/46524317374611",
+    "https://support.forza.net/hc/en-us/articles/360005421793",
+    "https://support.forza.net/hc/en-us/articles/360012736414",
+    "https://support.forza.net/hc/en-us/articles/360005363194",
+    "https://support.forza.net/hc/en-us/articles/360005423653",
+    "https://support.forza.net/hc/en-us/articles/360005421713"
+  ],
+  "features": {
+    "audio.effects": {
+      "status": "supported"
+    },
+    "audio.impacts": {
+      "status": "supported"
+    },
+    "audio.master": {
+      "status": "supported"
+    },
+    "audio.music": {
+      "status": "supported"
+    },
+    "audio.opponents": {
+      "status": "supported"
+    },
+    "audio.tires": {
+      "status": "supported"
+    },
+    "audio.ui": {
+      "status": "supported"
+    },
+    "camera.motion": {
+      "status": "supported",
+      "options": [
+        "off",
+        "normal",
+        "simulation"
+      ]
+    },
+    "combat.lock_on": {
+      "status": "not_applicable",
+      "note": "Jogo de corrida sem combate com armas."
+    },
+    "driving.abs": {
+      "status": "supported"
+    },
+    "driving.braking": {
+      "status": "supported"
+    },
+    "driving.damage": {
+      "status": "supported"
+    },
+    "driving.fuel": {
+      "status": "supported"
+    },
+    "driving.racing_line": {
+      "status": "supported",
+      "options": [
+        "full",
+        "braking_only",
+        "off"
+      ]
+    },
+    "driving.shifting": {
+      "status": "supported"
+    },
+    "driving.stability": {
+      "status": "supported"
+    },
+    "driving.steering": {
+      "status": "supported",
+      "options": [
+        "super_easy",
+        "assisted",
+        "normal",
+        "simulation"
+      ]
+    },
+    "driving.tire_wear": {
+      "status": "supported"
+    },
+    "driving.traction": {
+      "status": "supported"
+    },
+    "gameplay.ai_aggression": {
+      "status": "supported"
+    },
+    "gameplay.ai_difficulty": {
+      "status": "supported"
+    },
+    "gameplay.assist_presets": {
+      "status": "supported"
+    },
+    "gameplay.rewind": {
+      "status": "partial",
+      "modes": [
+        "single_player"
+      ],
+      "note": "Indisponível no multiplayer."
+    },
+    "hud.map": {
+      "status": "supported"
+    },
+    "hud.pit": {
+      "status": "supported"
+    },
+    "hud.proximity": {
+      "status": "supported"
+    },
+    "hud.speedometer": {
+      "status": "supported"
+    },
+    "hud.track_warning": {
+      "status": "supported"
+    },
+    "hud.units": {
+      "status": "supported"
+    },
+    "hud.vehicle_names": {
+      "status": "supported"
+    },
+    "hud.visibility": {
+      "status": "supported"
+    },
+    "hud.wrong_way": {
+      "status": "supported"
+    },
+    "input.adaptive_controller": {
+      "status": "supported"
+    },
+    "input.deadzone": {
+      "status": "supported",
+      "devices": [
+        "wheel"
+      ],
+      "note": "Cobertura documentada para volante e pedais."
+    },
+    "input.dpad_steering": {
+      "status": "supported"
+    },
+    "input.layouts": {
+      "status": "supported"
+    },
+    "input.swap_clutch": {
+      "status": "supported"
+    },
+    "input.swap_gears": {
+      "status": "supported"
+    },
+    "input.vibration": {
+      "status": "supported"
+    },
+    "text.language": {
+      "status": "supported"
+    },
+    "text.subtitles": {
+      "status": "supported"
+    },
+    "video.brightness": {
+      "status": "supported"
+    },
+    "wheel.axis_inversion": {
+      "status": "supported"
+    },
+    "wheel.centering": {
+      "status": "supported"
+    },
+    "wheel.damping": {
+      "status": "supported"
+    },
+    "wheel.force_feedback": {
+      "status": "supported"
+    },
+    "wheel.linearity": {
+      "status": "supported"
+    },
+    "wheel.sensitivity": {
+      "status": "supported"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schemas/preferences.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "preferences": {
+    "text.subtitle_language": {
+      "priority": "preferred",
+      "value": "pt-BR"
+    },
+    "text.subtitles": true,
+    "text.speaker_names": {
+      "priority": "required",
+      "value": true
+    },
+    "text.speaker_colors": true,
+    "text.subtitle_opacity": 0.75,
+    "text.subtitle_size": {
+      "priority": "optional",
+      "value": "large"
+    }
+  }
+}

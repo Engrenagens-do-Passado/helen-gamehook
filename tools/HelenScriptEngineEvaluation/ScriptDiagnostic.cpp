@@ -90,7 +90,8 @@ void ScriptDiagnostic::AppendString(JSContext& context, JSValueConst value, std:
 std::string ScriptDiagnostic::Capture(const char* phase) {
     static_assert(6 * (MessageLimit + StackLimit) + 256 < Capacity, "Escaped diagnostic exceeds the record budget");
     JSContext& context = Context;
-    if (phase == nullptr || (std::strcmp(phase, "initialization") != 0 && std::strcmp(phase, "ready-completion") != 0)) {
+    if (phase == nullptr || (std::strcmp(phase, "initialization") != 0 && std::strcmp(phase, "ready-completion") != 0 &&
+        std::strcmp(phase, "event-completion") != 0)) {
         throw std::invalid_argument("Unsupported diagnostic phase");
     }
     if (!JS_HasException(&context)) { throw std::logic_error("Diagnostic capture requires a pending exception"); }

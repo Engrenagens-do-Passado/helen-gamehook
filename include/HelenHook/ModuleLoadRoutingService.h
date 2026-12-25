@@ -63,7 +63,7 @@ namespace helen
     };
 
     /**
-     * @brief Normalizes and classifies module-load requests for the Batman Bink routing hook.
+     * @brief Normalizes and classifies module-load requests for the supported 32-bit Bink libraries.
      *
      * The service is intentionally pure: it validates redirect metadata, identifies Bink aliases,
      * and formats a log message. It does not install hooks or call Win32 loader APIs.
@@ -104,7 +104,7 @@ namespace helen
         static std::optional<std::wstring> NormalizeModuleName(std::wstring_view module_name);
 
         /**
-         * @brief Returns true when one normalized module name is one of Batman's built-in Bink DLL aliases.
+         * @brief Identifies the supported 32-bit Bink runtime library names independently of the host game.
          * @param normalized_module_name Lower-case leaf module filename.
          * @return True when the module name is one of the built-in Bink aliases.
          */

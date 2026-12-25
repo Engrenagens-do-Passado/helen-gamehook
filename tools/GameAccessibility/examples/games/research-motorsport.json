@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "motorsport",
+  "title": "Forza Motorsport (2023)",
+  "provenance": "documented",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://support.forza.net/hc/en-us/articles/20964254277267-Forza-Motorsport-Accessibility-Support"
+  ],
+  "features": {
+    "navigation.audio_guidance": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "O guia de direção posiciona sons do motor e dos pneus para indicar a trajetória."
+    }
+  }
+}

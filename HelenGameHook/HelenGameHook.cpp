@@ -1,11 +1,14 @@
 #include <HelenHook/ActivePackSet.h>
-#if defined(HELEN_ENABLE_SCRIPT_STARTUP)
+#if defined(HELEN_ENABLE_SCRIPT_STARTUP) && !defined(HELEN_PROTON_WORKER)
 #include "StartupScriptRuntime.h"
 #endif
+#if defined(HELEN_ENABLE_SCRIPT_LIVE)
+#include "LiveScriptRuntime.h"
+#include "../games/HelenBatmanAA/scripts/live-subtitles/AsylumMovieCaptions.h"
+#include "../games/HelenBatmanOrigins/OriginsCaptions.h"
+#include "../games/HelenBatmanCity/CityCaptionPreview.h"
+#endif
 #include <HelenHook/ActivePackSetBuilder.h>
-#include <HelenHook/BatmanDisplayModeService.h>
-#include <HelenHook/BatmanDisplayModeResponseProvider.h>
-#include <HelenHook/BatmanGraphicsConfigService.h>
 #include <HelenHook/BuildRuntimeCoordinator.h>
 #include <HelenHook/BuildHookInstaller.h>
 #include <HelenHook/CommandDispatcher.h>
@@ -29,7 +32,6 @@
 #include <HelenHook/VirtualFileService.h>
 #include <HelenHook/WindowBehaviorConfig.h>
 #include <HelenHook/WindowBehaviorHookSet.h>
-#include "BatmanGraphicsRuntime.h"
 
 #include <exception>
 #include <array>
@@ -63,17 +65,25 @@ namespace
     std::optional<helen::ActivePackSet> g_active_runtime_pack_set;
     /** @brief Active runtime slot store that exposes Helen-managed writable slot addresses. */
     std::unique_ptr<helen::RuntimeValueStore> g_runtime_values;
-    /** @brief Batman-specific graphics config bridge bound to the user `BmEngine.ini` file. */
-    std::unique_ptr<helen::BatmanGraphicsConfigService> g_batman_graphics_config_service;
-    /** @brief Batman display-mode catalog service shared by graphics draft validation and dynamic observers. */
-    std::unique_ptr<helen::BatmanDisplayModeService> g_batman_display_mode_service;
+#if defined(HELEN_ENABLE_SCRIPT_LIVE)
+    /** @brief Entry-thread live owner joins on unpublished rollback; process detach releases it without loader-lock teardown. */
+    std::unique_ptr<helen::LiveScriptRuntime> g_live_scripts;
+    /** @brief Optional catalog playback session owned by the specific Asylum subtitle pack. */
+    std::unique_ptr<helen::AsylumMovieCaptions> g_movie_captions;
+    /** @brief Origins and City route the active HUD string through the shared caption renderer. */
+    std::unique_ptr<helen::OriginsCaptions> g_origins_captions;
+    /** @brief Only the City preview pack can request a persistent, explicitly marked sample. */
+    std::unique_ptr<helen::CityCaptionPreview> g_city_preview;
+    /** @brief Only the standalone City dialogue pack needs its two GFx calls bound after graphics startup. */
+    bool g_city_waiting_for_input = false;
+#endif
     /** @brief Declarative command executor for the active build declarations. */
     std::unique_ptr<helen::CommandExecutor> g_command_executor;
     /** @brief Generic coordinator that runs build startup commands and hosts declared live state observers. */
     std::unique_ptr<helen::BuildRuntimeCoordinator> g_build_runtime_coordinator;
     /** @brief Pure loader-routing service that classifies intercepted module-load requests. */
     std::unique_ptr<helen::ModuleLoadRoutingService> g_module_load_routing_service;
-    /** @brief Loader hook set that logs Batman Bink requests through the routing service with runtime-controlled shallow and deep loader paths. */
+    /** @brief Loader hook set that routes declared module requests through configurable shallow and deep loader paths. */
     std::unique_ptr<helen::ModuleLoadRoutingHookSet> g_module_load_routing_hooks;
     /** @brief External callback bridge exported to patched gameplay assets. */
     std::unique_ptr<helen::ExternalBindingService> g_external_bindings;
@@ -90,65 +100,6 @@ namespace
     /** @brief Generic blob-backed native hook installer for the active build. */
     std::unique_ptr<helen::BuildHookInstaller> g_build_hooks;
 
-    /** @brief Batman graphics config keys logged before and after each native apply command. */
-    constexpr std::array<std::string_view, 15> BatmanGraphicsDraftKeys = {
-        "fullscreen",
-        "resolutionWidth",
-        "resolutionHeight",
-        "vsync",
-        "msaa",
-        "detailLevel",
-        "bloom",
-        "dynamicShadows",
-        "motionBlur",
-        "distortion",
-        "fogVolumes",
-        "sphericalHarmonicLighting",
-        "ambientOcclusion",
-        "physx",
-        "stereo"
-    };
-
-    /**
-     * @brief Exact dynamic provider identifier declared by the Batman graphics package.
-     *
-     * Runtime callback dispatch is intentionally an exact ordinal string comparison so an
-     * unknown provider cannot accidentally query or mutate the Batman display catalog.
-     */
-    constexpr std::string_view BatmanDisplayModeProviderId = "batmanDisplayModes";
-    /**
-     * @brief Dynamic request that refreshes the display catalog and snapshots the current resolution pair.
-     *
-     * The callback stores the width/height pair only after both the config read and catalog refresh
-     * succeed, ensuring the two current-resolution responses describe one catalog generation.
-     */
-    constexpr int BatmanDisplayModeCatalogRequest = 4700;
-    /**
-     * @brief Dynamic request that returns the captured current resolution width.
-     *
-     * This request is valid only after BatmanDisplayModeCatalogRequest has produced a successful
-     * snapshot; it never falls back to a default or a newly-read config value.
-     */
-    constexpr int BatmanDisplayModeCurrentWidthRequest = 4897;
-    /**
-     * @brief Dynamic request that returns and consumes the captured current resolution height.
-     *
-     * Consuming the snapshot after height prevents an out-of-sequence later request from reusing
-     * an old width/height pair after the catalog response sequence has completed.
-     */
-    constexpr int BatmanDisplayModeCurrentHeightRequest = 4898;
-    /** @brief First dynamic request reserved for the mode-specific windowed catalog. */
-    constexpr int BatmanWindowedCatalogRequest = 5200;
-    /** @brief Last dynamic request reserved for the windowed catalog's current pair. */
-    constexpr int BatmanWindowedCatalogCurrentHeightRequest = 5398;
-    /** @brief First dynamic request reserved for the mode-specific fullscreen catalog. */
-    constexpr int BatmanFullscreenCatalogRequest = 5400;
-    /** @brief Last dynamic request reserved for the fullscreen catalog's current pair. */
-    constexpr int BatmanFullscreenCatalogCurrentHeightRequest = 5598;
-    /** @brief Dynamic request returning the actual current desktop width for explicit fullscreen fallback. */
-    constexpr int BatmanDesktopWidthRequest = 5600;
-    /** @brief Dynamic request returning the actual current desktop height for explicit fullscreen fallback. */
-    constexpr int BatmanDesktopHeightRequest = 5601;
 
     /** @brief Runtime config key that enables the main-module LoadLibrary routing hooks. */
     constexpr std::string_view ModuleLoadRoutingLoadLibraryHooksEnabledKey = "moduleLoadRouting.loadLibraryHooksEnabled";
@@ -279,37 +230,6 @@ namespace
         return std::wstring(text.begin(), text.end());
     }
 
-    /**
-     * @brief Builds one readable Batman graphics draft snapshot from the active config dispatcher.
-     * @param dispatcher Dispatcher that stores the normalized graphics draft values.
-     * @return One comma-delimited snapshot string that includes every Batman graphics draft key.
-     */
-    std::wstring BuildBatmanGraphicsDraftSnapshot(const helen::CommandDispatcher& dispatcher)
-    {
-        std::wstring snapshot;
-        for (std::size_t index = 0; index < BatmanGraphicsDraftKeys.size(); ++index)
-        {
-            const std::string_view key = BatmanGraphicsDraftKeys[index];
-            if (index > 0)
-            {
-                snapshot += L",";
-            }
-
-            snapshot += std::wstring(key.begin(), key.end());
-            snapshot += L"=";
-            const std::optional<int> value = dispatcher.TryGetInt(std::string(key));
-            if (value.has_value())
-            {
-                snapshot += std::to_wstring(*value);
-            }
-            else
-            {
-                snapshot += L"<missing>";
-            }
-        }
-
-        return snapshot;
-    }
 
     /**
      * @brief Registers the loader-routing runtime flags with their default values.
@@ -350,50 +270,6 @@ namespace
         return *value != 0;
     }
 
-    /**
-     * @brief Writes one Batman graphics draft snapshot into the runtime log when the dispatcher is available.
-     * @param stage Stable label describing where in the native apply flow the snapshot was captured.
-     */
-    void LogBatmanGraphicsDraftSnapshot(std::wstring_view stage)
-    {
-        const std::wstring stage_text(stage);
-        if (g_command_dispatcher == nullptr)
-        {
-            helen::Logf(L"[runtime] %ls dispatcher=<missing>", stage_text.c_str());
-            return;
-        }
-
-        const std::wstring snapshot = BuildBatmanGraphicsDraftSnapshot(*g_command_dispatcher);
-        helen::Logf(L"[runtime] %ls %ls", stage_text.c_str(), snapshot.c_str());
-    }
-
-    /**
-     * @brief Resolves the user-documents `BmEngine.ini` path used by Batman Arkham Asylum graphics settings.
-     * @return Absolute user-documents `BmEngine.ini` path when the Windows known-folder lookup succeeds; otherwise no value.
-     */
-    std::optional<std::filesystem::path> TryGetBatmanUserEngineIniPath()
-    {
-        PWSTR documents_path = nullptr;
-        const HRESULT result = SHGetKnownFolderPath(FOLDERID_Documents, KF_FLAG_DEFAULT, nullptr, &documents_path);
-        if (FAILED(result) || documents_path == nullptr)
-        {
-            if (documents_path != nullptr)
-            {
-                CoTaskMemFree(documents_path);
-            }
-
-            return std::nullopt;
-        }
-
-        const std::filesystem::path ini_path = std::filesystem::path(documents_path) /
-            "Square Enix" /
-            "Batman Arkham Asylum GOTY" /
-            "BmGame" /
-            "Config" /
-            "BmEngine.ini";
-        CoTaskMemFree(documents_path);
-        return ini_path;
-    }
 
     /**
      * @brief Resolves the Windows Documents known-folder root for pack-declared document routes.
@@ -741,6 +617,12 @@ namespace
      */
     bool InitializeActivePackRuntime(const helen::RuntimeLayout& layout, const helen::ActivePackSet& active_pack_set)
     {
+#if !defined(HELEN_ENABLE_SCRIPT_LIVE)
+        if (!active_pack_set.LiveScriptIds.empty()) {
+            helen::Log(L"[live-script] activation is not available in this runtime; requested live packs were not installed.");
+            return false;
+        }
+#endif
         helen::Logf(
             L"[runtime] active-pack init begin packs=%zu commands=%zu virtualFiles=%zu hooks=%zu textures=%zu",
             active_pack_set.LoadedPacks.size(),
@@ -770,7 +652,7 @@ namespace
             return false;
         }
 
-#if defined(HELEN_ENABLE_SCRIPT_STARTUP)
+#if defined(HELEN_ENABLE_SCRIPT_STARTUP) && !defined(HELEN_PROTON_WORKER)
         try {
             helen::StartupScriptRuntime::Initialize(layout, active_pack_set, *g_command_dispatcher, *g_runtime_values);
         } catch (const std::exception& error) {
@@ -784,20 +666,9 @@ namespace
         }
 #endif
 
-        const std::optional<std::filesystem::path> batman_engine_ini_path = TryGetBatmanUserEngineIniPath();
-        if (!batman_engine_ini_path.has_value())
+        if (active_pack_set.RequiresFileWriteService())
         {
-            helen::Log(L"[runtime] failed to resolve the Batman user BmEngine.ini path.");
-            return false;
-        }
-
-        g_batman_display_mode_service = std::make_unique<helen::BatmanDisplayModeService>();
-        if (!active_pack_set.FileWriteRoutes.empty())
-        {
-            const bool needs_documents_root = std::any_of(
-                active_pack_set.FileWriteRoutes.begin(),
-                active_pack_set.FileWriteRoutes.end(),
-                [](const helen::FileWriteRouteDefinition& definition) { return definition.Root == "documents"; });
+            const bool needs_documents_root = active_pack_set.RequiresDocumentsRoot();
             const std::optional<std::filesystem::path> documents_root = needs_documents_root
                 ? TryGetDocumentsRoot()
                 : std::optional<std::filesystem::path>();
@@ -840,15 +711,28 @@ namespace
         const std::shared_ptr<helen::FileWriteRoutingService> routing_service = g_file_write_routing_owner == nullptr
             ? std::shared_ptr<helen::FileWriteRoutingService>()
             : g_file_write_routing_owner->GetService();
-        g_batman_graphics_config_service = std::make_unique<helen::BatmanGraphicsConfigService>(
-            *batman_engine_ini_path,
-            *g_batman_display_mode_service,
-            routing_service);
-        helen::Logf(L"[runtime] active-pack init batman ini=%ls", batman_engine_ini_path->c_str());
+#if defined(HELEN_ENABLE_SCRIPT_LIVE)
+        if (!active_pack_set.LiveScriptIds.empty()) {
+            try {
+                const bool needs_documents = active_pack_set.RequiresDocumentsRoot();
+                const auto documents = needs_documents ? TryGetDocumentsRoot() : std::optional<std::filesystem::path>();
+                if (needs_documents && !documents) { throw std::runtime_error("Live routes require a resolved Documents root"); }
+                const helen::FileWriteRouteResolver resolver(layout.GameRoot.parent_path(), documents.value_or(std::filesystem::path()));
+                g_live_scripts = helen::LiveScriptRuntime::Create(layout, active_pack_set, *g_runtime_values, resolver, routing_service.get());
+                HMODULE pinned = nullptr;
+                if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                    reinterpret_cast<LPCWSTR>(g_instance), &pinned)) { throw std::runtime_error("Live runtime module pin failed"); }
+                g_live_scripts->Start();
+                helen::Log(L"[live-script] workers ready on trusted entry thread; native callbacks remain unpublished.");
+            } catch (const std::exception& error) {
+                helen::Logf(L"[live-script] activation rejected: %hs", error.what());
+                return false;
+            }
+        }
+#endif
         g_command_executor = std::make_unique<helen::CommandExecutor>(
             *g_command_dispatcher,
-            *g_runtime_values,
-            *g_batman_graphics_config_service);
+            *g_runtime_values);
         helen::Log(L"[runtime] active-pack init command executor created.");
         if (!RegisterDeclaredCommands(active_pack_set.Commands))
         {
@@ -869,6 +753,69 @@ namespace
             return false;
         }
 
+        auto hiddenPaths = active_pack_set.MissingPaths;
+#if defined(HELEN_ENABLE_SCRIPT_LIVE)
+        for (const auto& loaded : active_pack_set.LoadedPacks) {
+            if (loaded.Pack.Id == "batman-city-caption-preview" && loaded.Build.Id == "steam-3718300") {
+                if (g_origins_captions) { throw std::invalid_argument("City live captions already enabled"); }
+                g_city_preview = std::make_unique<helen::CityCaptionPreview>(
+                    loaded.BuildDirectory / L"captions.db", *g_command_dispatcher);
+                continue;
+            }
+            if (loaded.Pack.Id == "batman-city-subtitles" && loaded.Build.Id == "steam-3718300") {
+                if (g_city_preview) { throw std::invalid_argument("City preview already enabled"); }
+                if (active_pack_set.LoadedPacks.size() != 1 || !active_pack_set.LiveScriptIds.empty() ||
+                    !active_pack_set.StateObservers.empty() || !active_pack_set.StartupCommandIds.empty() ||
+                    active_pack_set.Hooks.size() != 2 || active_pack_set.Hooks[0].Definition.Id != "city-subtitle-1" ||
+                    active_pack_set.Hooks[1].Definition.Id != "city-subtitle-2") {
+                    throw std::invalid_argument("City subtitles require the standalone two-channel pack");
+                }
+                const helen::ArkhamCaptionStyle presentation(
+                    g_command_dispatcher->TryGetInt("city.size").value(),
+                    g_command_dispatcher->TryGetInt("city.background").value(),
+                    g_command_dispatcher->TryGetInt("city.names").value(),
+                    g_command_dispatcher->TryGetInt("city.colors").value());
+                g_origins_captions = std::make_unique<helen::OriginsCaptions>(
+                    loaded.BuildDirectory / L"captions.db", 2, g_command_dispatcher->TryGetInt("city.captionLanguage").value(),
+                    presentation, helen::OriginsCaptions::Edition::City3718300);
+                g_city_waiting_for_input = true;
+                continue;
+            }
+            if (loaded.Pack.Id == "batman-origins-subtitles-v4" && loaded.Build.Id == "steam-243683") {
+                const int hud = g_command_dispatcher->TryGetInt("origins.hudLanguage").value();
+                const int language = g_command_dispatcher->TryGetInt("origins.captionLanguage").value();
+                if (hud != 2 || (language != 1 && language != 2)) {
+                    throw std::invalid_argument("Expected English Origins HUD and English or Brazilian Portuguese captions");
+                }
+                const helen::ArkhamCaptionStyle presentation(
+                    g_command_dispatcher->TryGetInt("origins.size").value(),
+                    g_command_dispatcher->TryGetInt("origins.background").value(),
+                    g_command_dispatcher->TryGetInt("origins.names").value(),
+                    g_command_dispatcher->TryGetInt("origins.colors").value());
+                g_origins_captions = std::make_unique<helen::OriginsCaptions>(
+                    loaded.BuildDirectory / L"captions.db", hud, language, presentation);
+                continue;
+            }
+            if (loaded.Pack.Id == "batman-origins-subtitles" && loaded.Build.Id == "steam-243683") {
+                const auto hud = g_command_dispatcher->TryGetInt("origins.hudLanguage");
+                const auto language = g_command_dispatcher->TryGetInt("origins.captionLanguage");
+                if (hud.has_value() != language.has_value()) {
+                    throw std::runtime_error("Incomplete Origins language configuration");
+                }
+                // Packs predating locale selection match native English and Portuguese.
+                g_origins_captions = std::make_unique<helen::OriginsCaptions>(
+                    loaded.BuildDirectory / L"captions.db", hud.value_or(0), language.value_or(0));
+                continue;
+            }
+            if (loaded.Pack.Id != "batman-aa-live-subtitles" || loaded.Build.Id != "steam-goty-1.0") { continue; }
+            const auto database = loaded.BuildDirectory / L"captions.db";
+            if (std::filesystem::exists(database)) {
+                g_movie_captions = std::make_unique<helen::AsylumMovieCaptions>(database,
+                    layout.GameRoot.parent_path() / L"BmGame" / L"Movies", *g_runtime_values);
+                g_movie_captions->AppendReplacedTimings(hiddenPaths);
+            }
+        }
+#endif
         if (g_file_write_routing_owner != nullptr)
         {
             const std::shared_ptr<helen::FileWriteRoutingService> hook_routing_service = g_file_write_routing_owner->GetService();
@@ -877,7 +824,7 @@ namespace
                 *hook_routing_service,
                 layout.GameRoot.parent_path(),
                 layout.GameRoot,
-                active_pack_set.MissingPaths);
+                hiddenPaths);
         }
         else
         {
@@ -885,7 +832,7 @@ namespace
                 *g_virtual_files,
                 layout.GameRoot.parent_path(),
                 layout.GameRoot,
-                active_pack_set.MissingPaths);
+                hiddenPaths);
         }
         helen::Log(L"[runtime] active-pack init file api hook set created.");
         if (!g_file_hooks->Install())
@@ -896,17 +843,20 @@ namespace
         helen::Log(L"[runtime] active-pack init file API hooks installed.");
 
         g_build_hooks = std::make_unique<helen::BuildHookInstaller>();
-        helen::InitializeBatmanGraphicsRuntime(*batman_engine_ini_path,
-            g_file_write_routing_owner == nullptr
-                ? std::shared_ptr<helen::FileWriteRoutingService>()
-                : g_file_write_routing_owner->GetService());
         helen::Log(L"[runtime] active-pack init build hook installer created.");
+#if defined(HELEN_ENABLE_SCRIPT_LIVE)
+        if (g_city_waiting_for_input) {
+            helen::Log(L"[city] waiting for DirectInput8Create before binding GFx subtitles");
+        } else
+#endif
         if (!g_build_hooks->Install(active_pack_set.Hooks, *g_runtime_values))
         {
             helen::Log(L"[runtime] failed to install build hooks.");
             return false;
         }
-        helen::Log(L"[runtime] active-pack init build hooks installed.");
+        else {
+            helen::Log(L"[runtime] active-pack init build hooks installed.");
+        }
 
         g_d3d9_texture_hooks = std::make_unique<helen::D3d9TextureReplacementHookSet>(
             active_pack_set.EnableD3d9TextureReplacementHooks,
@@ -920,6 +870,16 @@ namespace
             static_cast<int>(active_pack_set.EnableD3d9TextureHashLogging),
             static_cast<int>(active_pack_set.EnableD3d9TextureImageDumping),
             active_pack_set.TextureReplacements.size());
+#if defined(HELEN_ENABLE_SCRIPT_LIVE)
+        if (g_movie_captions) {
+            g_movie_captions->Install();
+            g_d3d9_texture_hooks->BeforePresent = helen::AsylumMovieCaptions::Present;
+        } else if (g_origins_captions) {
+            g_d3d9_texture_hooks->BeforePresent = helen::OriginsCaptions::Present;
+        } else if (g_city_preview) {
+            g_d3d9_texture_hooks->BeforePresent = helen::CityCaptionPreview::Present;
+        }
+#endif
         helen::Log(L"[runtime] active-pack init d3d9 hooks install begin.");
         if (!g_d3d9_texture_hooks->Install())
         {
@@ -952,23 +912,11 @@ namespace
         }
 
         helen::Log(L"[runtime] active-pack init build runtime coordinator create begin.");
-        const std::shared_ptr<helen::BatmanDisplayModeResponseProvider> display_mode_response_provider =
-            std::make_shared<helen::BatmanDisplayModeResponseProvider>(
-                *g_batman_display_mode_service,
-                *g_command_dispatcher);
-        const helen::MemoryStateObserverDynamicResponseCallback dynamic_response_callback =
-            [display_mode_response_provider](
-                const std::string& provider_id,
-                int raw_request) -> std::optional<int>
-        {
-            return display_mode_response_provider->Resolve(provider_id, raw_request);
-        };
         g_build_runtime_coordinator = std::make_unique<helen::BuildRuntimeCoordinator>(
             active_pack_set.StartupCommandIds,
             active_pack_set.StateObservers,
             *g_command_dispatcher,
-            *g_command_executor,
-            dynamic_response_callback);
+            *g_command_executor);
         helen::Log(L"[runtime] active-pack init build runtime coordinator created.");
         helen::Log(L"[runtime] active-pack init build runtime coordinator start begin.");
         if (!g_build_runtime_coordinator->Start())
@@ -987,18 +935,24 @@ namespace
      */
     void ResetPackRuntimeState()
     {
+#if defined(HELEN_ENABLE_SCRIPT_LIVE)
+        g_live_scripts.reset();
+#endif
         g_build_runtime_coordinator.reset();
         g_window_behavior_hooks.reset();
         g_d3d9_texture_hooks.reset();
+#if defined(HELEN_ENABLE_SCRIPT_LIVE)
+        g_movie_captions.reset();
+        g_origins_captions.reset();
+        g_city_preview.reset();
+        g_city_waiting_for_input = false;
+#endif
         g_file_hooks.reset();
         g_file_write_routing_owner.reset();
         g_build_hooks.reset();
-        helen::ResetBatmanGraphicsRuntime();
         g_virtual_files.reset();
         g_external_bindings.reset();
         g_command_executor.reset();
-        g_batman_graphics_config_service.reset();
-        g_batman_display_mode_service.reset();
         g_runtime_values.reset();
     }
 
@@ -1026,6 +980,12 @@ namespace
      */
     void HandleProcessDetach()
     {
+#if defined(HELEN_ENABLE_SCRIPT_LIVE)
+        static_cast<void>(g_live_scripts.release());
+        static_cast<void>(g_movie_captions.release());
+        static_cast<void>(g_origins_captions.release());
+        static_cast<void>(g_city_preview.release());
+#endif
         static_cast<void>(g_build_runtime_coordinator.release());
         static_cast<void>(g_window_behavior_hooks.release());
         static_cast<void>(g_d3d9_texture_hooks.release());
@@ -1111,9 +1071,46 @@ extern "C" __declspec(dllexport) BOOL __stdcall HelenInitialize()
     helen::Log(L"[runtime] HelenInitialize complete.");
 
     g_layout = layout;
+#if defined(HELEN_ENABLE_SCRIPT_LIVE)
+    if (g_live_scripts) {
+        try {
+            if (!g_build_hooks) { throw std::logic_error("Live publication requires completed native hook admission"); }
+            g_live_scripts->Publish(*g_build_hooks);
+        }
+        catch (const std::exception& error) {
+            helen::Logf(L"[live-script] publication rejected: %hs", error.what());
+            ResetRuntimeState();
+            return FALSE;
+        }
+    }
+#endif
     g_initialized = true;
     return TRUE;
 }
+
+#if defined(HELEN_ENABLE_SCRIPT_LIVE)
+/** @brief City creates D3D9 early. Admit its two matching HUD callbacks at the first input request. */
+extern "C" __declspec(dllexport) BOOL __stdcall HelenInitializeCitySubtitles() noexcept {
+    try {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        if (!g_initialized) { return FALSE; }
+        if (!g_city_waiting_for_input) { return TRUE; }
+        if (!g_build_hooks->Install(g_active_runtime_pack_set.value().Hooks, *g_runtime_values)) {
+            helen::Log(L"[city] GFx subtitle admission failed at DirectInput8Create");
+            return FALSE;
+        }
+        g_city_waiting_for_input = false;
+        helen::Log(L"[city] installed both GFx subtitle callbacks at DirectInput8Create");
+        return TRUE;
+    } catch (const std::exception& error) {
+        helen::Logf(L"[city] subtitle initialization failed: %hs", error.what());
+        return FALSE;
+    } catch (...) {
+        helen::Log(L"[city] unexpected subtitle initialization failure");
+        return FALSE;
+    }
+}
+#endif
 
 /**
  * @brief Handles explicit runtime shutdown requests as a process-lifetime no-op.
@@ -1232,38 +1229,6 @@ extern "C" __declspec(dllexport) BOOL __stdcall HelenRunCommandA(const char* com
     return succeeded;
 }
 
-/**
- * @brief Applies the Batman graphics draft through the native command executor and logs the full draft before and after execution.
- * @return True when the runtime is initialized and `applyBatmanGraphicsDraft` completes successfully; otherwise false.
- */
-extern "C" __declspec(dllexport) BOOL __stdcall HelenApplyBatmanGraphicsDraftA()
-{
-    std::lock_guard<std::mutex> lock(g_mutex);
-    helen::Log(L"[runtime] Helen_ApplyBatmanGraphicsDraft enter.");
-    if (!g_initialized)
-    {
-        helen::Log(L"[runtime] Helen_ApplyBatmanGraphicsDraft rejected: runtime not initialized.");
-        return FALSE;
-    }
-
-    if (g_command_executor == nullptr)
-    {
-        helen::Log(L"[runtime] Helen_ApplyBatmanGraphicsDraft rejected: command executor missing.");
-        return FALSE;
-    }
-
-    if (g_command_dispatcher == nullptr)
-    {
-        helen::Log(L"[runtime] Helen_ApplyBatmanGraphicsDraft rejected: command dispatcher missing.");
-        return FALSE;
-    }
-
-    LogBatmanGraphicsDraftSnapshot(L"Helen_ApplyBatmanGraphicsDraft before");
-    const BOOL succeeded = g_command_executor->RunCommand("applyBatmanGraphicsDraft") ? TRUE : FALSE;
-    helen::Logf(L"[runtime] Helen_ApplyBatmanGraphicsDraft result=%d", static_cast<int>(succeeded));
-    LogBatmanGraphicsDraftSnapshot(L"Helen_ApplyBatmanGraphicsDraft after");
-    return succeeded;
-}
 
 /**
  * @brief Writes one UI-originated diagnostic message into the runtime log stream.

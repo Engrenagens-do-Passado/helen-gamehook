@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/HelenCaptions/HelenCaptions.csproj" />
+  <Project Path="src/CaptionTool/CaptionTool.csproj" />
+  <Project Path="importers/Arkham/Arkham.csproj" />
+  <Project Path="importers/Asylum/Asylum.csproj" />
+  <Project Path="tests/Checks/Checks.csproj" />
+</Solution>

@@ -44,6 +44,8 @@ namespace helen
 
         /** @brief Unified external callback bindings used by patched gameplay and frontend assets. */
         std::vector<ExternalBindingDefinition> ExternalBindings;
+        /** @brief Optional agreed callback layout shared by declaring packs; does not authorize or deduplicate hook installation. */
+        std::shared_ptr<const X86ExternalInterfaceDefinition> ExternalInterface;
 
         /** @brief Unified state observers mirrored into config and command execution. */
         std::vector<MemoryStateObserverDefinition> StateObservers;
@@ -52,6 +54,8 @@ namespace helen
         std::vector<std::string> StartupCommandIds;
         /** @brief Unique startup script profile requests in enabled-pack order; LoadedPacks retains their pack/build ownership. */
         std::vector<std::string> StartupScriptIds;
+        /** @brief Ordered exclusive live profile requests; LoadedPacks preserves each requesting pack/build owner. */
+        std::vector<std::string> LiveScriptIds;
 
         /** @brief Deduplicated hidden game-relative paths declared across every enabled pack. */
         std::vector<std::string> MissingPaths;
@@ -76,5 +80,29 @@ namespace helen
 
         /** @brief True when any enabled pack requires D3D9 texture dump output. */
         bool EnableD3d9TextureImageDumping = false;
+
+        /** @brief Requests native transaction ownership for session routes or live persistent settings, never for inert declarations alone. */
+        bool RequiresFileWriteService() const {
+            if (!FileWriteRoutes.empty()) { return true; }
+            if (LiveScriptIds.empty()) { return false; }
+            for (const LoadedBuildPack& pack : LoadedPacks) {
+                if (!pack.Build.PersistentIniSettings.empty()) { return true; }
+            }
+            return false;
+        }
+
+        /** @brief Resolves the Documents known folder only when session routing or active live persistent admission uses that root. */
+        bool RequiresDocumentsRoot() const {
+            for (const FileWriteRouteDefinition& route : FileWriteRoutes) {
+                if (route.Root == "documents") { return true; }
+            }
+            if (LiveScriptIds.empty()) { return false; }
+            for (const LoadedBuildPack& pack : LoadedPacks) {
+                for (const PersistentIniSettingDefinition& setting : pack.Build.PersistentIniSettings) {
+                    if (setting.Root == "documents") { return true; }
+                }
+            }
+            return false;
+        }
     };
 }

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "diablo-iv",
+  "title": "Diablo IV",
+  "provenance": "documented",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://news.blizzard.com/en-us/article/24139219/a-crucible-for-allaccessibility-features-in-vessel-of-hatred"
+  ],
+  "features": {
+    "navigation.audio_guidance": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "Sinais de áudio espacial orientam até o ponto marcado no mapa do mundo."
+    }
+  }
+}

@@ -1,0 +1,12 @@
+[submodule "games/HelenBatmanAA"]
+	path = games/HelenBatmanAA
+	url = ../batman-aa.git
+[submodule "games/HelenBatmanCity"]
+	path = games/HelenBatmanCity
+	url = ../batman-ac.git
+[submodule "games/HelenBatmanOrigins"]
+	path = games/HelenBatmanOrigins
+	url = ../batman-ao.git
+[submodule "games/HelenBatmanKnight"]
+	path = games/HelenBatmanKnight
+	url = ../batman-ak.git

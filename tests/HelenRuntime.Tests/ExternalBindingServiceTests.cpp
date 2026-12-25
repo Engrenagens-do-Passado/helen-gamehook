@@ -1,5 +1,3 @@
-#include <HelenHook/BatmanGraphicsConfigService.h>
-#include <HelenHook/BatmanDisplayModeService.h>
 #include <HelenHook/CommandDefinition.h>
 #include <HelenHook/CommandDispatcher.h>
 #include <HelenHook/CommandExecutor.h>
@@ -139,19 +137,6 @@ namespace
         return command;
     }
 
-    /**
-     * @brief Builds a unique temporary `BmEngine.ini` path for the current test process.
-     * @return Absolute temporary path reserved for the current test run.
-     */
-    std::filesystem::path CreateTemporaryBatmanGraphicsIniPath()
-    {
-        const DWORD process_id = GetCurrentProcessId();
-        return
-            std::filesystem::temp_directory_path() /
-            "HelenRuntimeTests" /
-            ("external-bindings-" + std::to_string(process_id)) /
-            "BmEngine.ini";
-    }
 }
 
 /**
@@ -166,10 +151,7 @@ void RunExternalBindingServiceTests()
     helen::RuntimeValueStore runtime_values;
     Expect(runtime_values.RegisterSlot(CreatePrimarySubtitleScaleSlot()), "Failed to register the primary runtime slot.");
     Expect(runtime_values.RegisterSlot(CreateAlternateSubtitleScaleSlot()), "Failed to register the alternate runtime slot.");
-    const std::filesystem::path unused_batman_ini_path = CreateTemporaryBatmanGraphicsIniPath();
-    helen::BatmanDisplayModeService display_mode_service;
-    helen::BatmanGraphicsConfigService graphics_config_service(unused_batman_ini_path, display_mode_service);
-    helen::CommandExecutor executor(dispatcher, runtime_values, graphics_config_service);
+    helen::CommandExecutor executor(dispatcher, runtime_values);
     Expect(executor.RegisterCommand(CreateApplySubtitleSizeCommand()), "Failed to register the primary subtitle-size command.");
     Expect(executor.RegisterCommand(CreateApplyAlternateSubtitleSizeCommand()), "Failed to register the alternate subtitle-size command.");
     Expect(executor.RegisterCommand(CreateFailingCommand()), "Failed to register the failing transaction command.");

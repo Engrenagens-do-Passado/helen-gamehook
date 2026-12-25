@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <HelenHook/FileWriteRoute.h>
@@ -23,6 +24,16 @@ class FileWriteRouteResolver {
      * @param documents_root Absolute known-folder root used by `documents` declarations.
      */
     FileWriteRouteResolver(std::filesystem::path game_root, std::filesystem::path documents_root);
+
+    /**
+     * @brief Resolves a strict relative file candidate without creating a route or granting file access.
+     * @param logical_root Exact `game` or `documents` root selected by a native declaration.
+     * @param relative_path File spelling without traversal, streams, device names or ambiguous trailing characters.
+     * @return Lexically normalized absolute candidate beneath the selected existing directory.
+     * @throws std::invalid_argument When the selected root or candidate spelling is invalid.
+     * Physical identity, reparse points and existing-file access must be checked by the native resource owner.
+     */
+    std::filesystem::path ResolvePath(std::string_view logical_root, const std::filesystem::path &relative_path) const;
 
     /**
      * @brief Resolves and validates all route declarations atomically.

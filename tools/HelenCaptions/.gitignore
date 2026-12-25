@@ -1,0 +1,10 @@
+﻿bin/
+obj/
+output/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.jsonl
+.vs/
+*.user

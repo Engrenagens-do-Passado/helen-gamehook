@@ -5,6 +5,11 @@
 #include <filesystem>
 #include <mutex>
 #include <optional>
+#include <cwchar>
+
+#if defined(HELEN_CITY_DIRECT_INPUT) && !defined(HELEN_ENABLE_SCRIPT_STARTUP)
+#error City requires the live startup build for pack and executable validation.
+#endif
 
 #if defined(HELEN_ENABLE_SCRIPT_STARTUP) && defined(HELEN_ENABLE_STARTUP_HOOKS)
 #error Loader-free script startup cannot use the loader-lock-only hook authorization window.
@@ -25,6 +30,20 @@ extern "C" __declspec(dllexport) DWORD __stdcall HelenQueryStartupThread() noexc
 
 namespace
 {
+#if defined(HELEN_CITY_DIRECT_INPUT)
+    /** @brief Only the City HUD waits for input. D3D9 still needs the executable entry handoff. */
+    bool CityFirstInput = false;
+
+    /** @brief Select timing by executable name only. The pack still checks the complete file and loaded instructions. */
+    bool IsCityProcess() noexcept {
+        wchar_t path[MAX_PATH];
+        const DWORD length = GetModuleFileNameW(nullptr, path, MAX_PATH);
+        if (length == 0 || length >= MAX_PATH) { return false; }
+        const wchar_t* separator = std::wcsrchr(path, L'\\');
+        return separator && _wcsicmp(separator + 1, L"BatmanAC.exe") == 0;
+    }
+
+#endif
     /**
      * @brief Signature used to forward DirectInput8Create into the real system library.
      */
@@ -119,7 +138,7 @@ namespace
 
     /**
      * @brief Loads the real system dinput8 library and resolves its forwarded exports.
-     * @return True when the real proxy target library and its required exports are available; otherwise false.
+     * @return True after loading the system DLL. Each forwarding function checks its own export before calling it.
      */
     bool EnsureRealDInputLoaded()
     {
@@ -154,12 +173,8 @@ namespace
         RealGetdfDIJoystick = reinterpret_cast<GetdfDIJoystickFunction>(
             GetProcAddress(RealDInputModule, "GetdfDIJoystick"));
 
-        return RealDirectInput8Create != nullptr &&
-            RealDllCanUnloadNow != nullptr &&
-            RealDllGetClassObject != nullptr &&
-            RealDllRegisterServer != nullptr &&
-            RealDllUnregisterServer != nullptr &&
-            RealGetdfDIJoystick != nullptr;
+        // Proton omits GetdfDIJoystick. Its absence must only affect callers of that specific export.
+        return true;
     }
 
     /**
@@ -195,6 +210,9 @@ extern "C" BOOL APIENTRY DllMain(HMODULE module_handle, DWORD reason, LPVOID res
     if (reason == DLL_PROCESS_ATTACH)
     {
         DisableThreadLibraryCalls(module_handle);
+#if defined(HELEN_CITY_DIRECT_INPUT)
+        CityFirstInput = IsCityProcess();
+#endif
 #if defined(HELEN_ENABLE_SCRIPT_STARTUP)
         if (HelenArmEntryBootstrap(reserved) == FALSE) {
             OutputDebugStringW(L"HelenHook: script startup requires a successful static executable-entry handoff.\n");
@@ -246,6 +264,12 @@ extern "C" __declspec(dllexport) HRESULT __stdcall DirectInput8Create(
         return E_FAIL;
     }
 
+#if defined(HELEN_CITY_DIRECT_INPUT)
+    if (CityFirstInput) {
+        static const BOOL admitted = HelenInitializeCitySubtitles();
+        if (!admitted) { return E_FAIL; }
+    }
+#endif
     return RealDirectInput8Create(instance_handle, version, interface_identifier, output_interface, outer_unknown);
 }
 

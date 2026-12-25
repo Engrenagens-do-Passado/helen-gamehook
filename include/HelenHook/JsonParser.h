@@ -13,7 +13,7 @@ namespace helen
     class JsonParser
     {
     public:
-        /** @brief Parses the given text and returns the root value on success. */
+        /** @brief Parses complete JSON, rejecting duplicate object keys and nesting beyond 64 active values. */
         static std::optional<JsonValue> Parse(std::string_view text);
     };
 }

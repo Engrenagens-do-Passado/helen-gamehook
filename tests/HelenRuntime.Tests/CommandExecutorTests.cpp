@@ -1773,6 +1773,12 @@ void RunBatmanGraphicsPersistenceTests()
             "Subtitle pending engine overlay could not be written.");
         Expect(routing_service->Close(pending_engine_overlay) != FALSE, "Subtitle pending engine overlay could not be closed.");
 
+        for (const auto& route : routing_service->GetRouteDiagnostics()) {
+            if (route.Id == "game") {
+                WriteAllText(route.OverlayPath, CreateBatmanSubtitleIniText(9) + "\r\n[SessionOnly]\r\nBloom=False\r\n");
+            }
+        }
+
         helen::BatmanDisplayModeService display_mode_service;
         helen::BatmanGraphicsConfigService config(engine_ini_path, display_mode_service, routing_service);
         helen::CommandDispatcher dispatcher;
@@ -1791,6 +1797,10 @@ void RunBatmanGraphicsPersistenceTests()
             {
                 Expect(ReadAllBytes(route.OverlayPath).find("ConsoleFontSize=7") != std::string::npos,
                     "Subtitle save did not synchronize the actual BmGame target.");
+                Expect(ReadAllBytes(route.OverlayPath).find("Bloom=False") != std::string::npos,
+                    "Subtitle save erased an unrelated session setting in the same INI.");
+                Expect(ReadAllBytes(game_ini_path).find("Bloom=False") == std::string::npos,
+                    "Subtitle save persisted an unrelated session-only setting.");
             }
         }
     }

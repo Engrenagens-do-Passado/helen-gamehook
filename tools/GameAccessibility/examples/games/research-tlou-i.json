@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "tlou-i",
+  "title": "The Last of Us Part I",
+  "provenance": "documented",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://blog.playstation.com/2022/08/26/the-last-of-us-part-i-full-list-of-accessibility-features/"
+  ],
+  "features": {
+    "input.dialogue_haptics": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "A fala pode produzir resposta tátil no DualSense, com requisito de atualização 1.01."
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "minecraft",
+  "title": "Minecraft",
+  "provenance": "documented",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://www.minecraft.net/en-us/accessibility"
+  ],
+  "features": {
+    "audio.menu_narration": {
+      "status": "partial",
+      "implementation": "native",
+      "note": "Há narração de menus entre os recursos descritos para Minecraft."
+    }
+  }
+}

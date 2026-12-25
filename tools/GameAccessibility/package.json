@@ -1,0 +1,27 @@
+{
+  "name": "game-accessibility",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Game accessibility catalog, comparison, portable preferences and settings planner",
+  "bin": {
+    "game-access": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test --test-isolation=none tests/resolver.test.cjs",
+    "docs": "node dist/cli.js docs",
+    "check": "node dist/cli.js check",
+    "integration": "node tests/bridge.cjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "24.19.5"
+  }
+}

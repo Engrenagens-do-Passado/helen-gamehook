@@ -10,6 +10,9 @@ int wmain(int argc,wchar_t** argv) {
     if (argc!=2) { return 2; }
     try {
         const std::wstring argument=argv[1];
+        if (argument.starts_with(L"live|")) {
+            return static_cast<int>(helen::sandbox::tests::NativeHostileProbe::RunPreparedNetwork(argument));
+        }
         if (argument.starts_with(L"hostile|")) {
             const size_t split=argument.find(L'|',8);
             if (split==std::wstring::npos) { return 4; }

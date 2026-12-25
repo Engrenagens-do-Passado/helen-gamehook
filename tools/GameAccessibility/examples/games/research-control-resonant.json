@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "control-resonant",
+  "title": "CONTROL Resonant",
+  "provenance": "documented",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://remedy.helpshift.com/hc/en/5-control-resonant/faq/303-accessibility-options-in-control-resonant/"
+  ],
+  "features": {
+    "audio.hyperacusis_filter": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "Filtro para frequências agudas com intensidades distintas."
+    },
+    "text.subtitle_background": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "Fundo atrás das legendas."
+    }
+  }
+}

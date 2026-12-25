@@ -1,0 +1,1331 @@
+{
+  "$schema": "../../schemas/registry.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.3.0",
+  "locale": "pt-BR",
+  "features": {
+    "audio.bass": {
+      "title": "Ajuste de graves",
+      "definition": "Ajuste de graves. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "audio.controller_speaker": {
+      "title": "Volume do alto-falante do controle",
+      "definition": "Volume do alto-falante do controle. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "audio.description": {
+      "title": "Audiodescrição de cenas",
+      "definition": "Narração dos eventos visuais da cena, independente da leitura da interface.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "audio.description_volume": {
+      "title": "Volume da audiodescrição",
+      "definition": "Volume da audiodescrição. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "audio.dialogue": {
+      "title": "Volume de diálogo",
+      "definition": "Volume de diálogo. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "audio.dynamic_range": {
+      "title": "Faixa dinâmica de áudio",
+      "definition": "Controle da diferença entre sons fracos e fortes. Não implica filtro de frequências.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "audio.effects": {
+      "title": "Ajuste de efeitos sonoros",
+      "definition": "Ajuste de efeitos sonoros. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "audio.hyperacusis_filter": {
+      "title": "Filtro de frequências agudas para hiperacusia",
+      "definition": "Atenuação seletiva de frequências agudas. O pedido booleano não define intensidade nem garante conforto para um indivíduo.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "audio.impacts": {
+      "title": "Volume dos impactos",
+      "definition": "Volume dos impactos. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "audio.master": {
+      "title": "Volume geral",
+      "definition": "Volume geral. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "audio.menu_narration": {
+      "title": "Narração de menus",
+      "definition": "Leitura em voz alta dos controles, seleções e mensagens de menus. A cobertura de outros textos da tela é independente.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "audio.mono": {
+      "title": "Saída mono",
+      "definition": "Combina os canais de áudio para que a informação sonora esteja disponível em um único canal.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "audio.music": {
+      "title": "Volume musical",
+      "definition": "Volume musical. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "audio.narration_speed": {
+      "title": "Velocidade da narração",
+      "definition": "Velocidade da narração. Fator em relação ao valor original (1×).",
+      "intent": {
+        "type": "multiplier",
+        "unit": "x",
+        "min": 0
+      }
+    },
+    "audio.narration_voice": {
+      "title": "Voz da narração",
+      "definition": "Voz da narração. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "audio.narration_volume": {
+      "title": "Volume da narração",
+      "definition": "Volume da narração. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "audio.night_mode": {
+      "title": "Modo noturno com compressão da faixa dinâmica",
+      "definition": "Comprime a diferença entre sons fracos e fortes por um perfil noturno. A intensidade depende do jogo.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "audio.opponent_distance": {
+      "title": "Sinal de distância do oponente",
+      "definition": "Sinal sonoro que codifica distância, distinto do volume de efeitos de oponentes.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "audio.opponents": {
+      "title": "Volume dos carros adversários",
+      "definition": "Volume dos carros adversários. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "audio.screen_narration": {
+      "title": "Narração da interface",
+      "definition": "Leitura das informações visuais da interface. O escopo pode ir além dos menus.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "audio.tinnitus_reduction": {
+      "title": "Redução de zumbido simulado",
+      "definition": "Reduz ou remove o efeito de zumbido inserido na mixagem para simular uma reação a barulho intenso.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "audio.tires": {
+      "title": "Volume dos pneus",
+      "definition": "Volume dos pneus. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "audio.treble": {
+      "title": "Ajuste de agudos",
+      "definition": "Ajuste de agudos. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "audio.ui": {
+      "title": "Volume da interface",
+      "definition": "Volume da interface. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "camera.bobbing": {
+      "title": "Oscilação vertical da câmera",
+      "definition": "Oscilação vertical da câmera. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "aliases": [
+        "camera.head_bobbing"
+      ]
+    },
+    "camera.follow_speed": {
+      "title": "Velocidade de acompanhamento",
+      "definition": "Velocidade de acompanhamento. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "camera.motion": {
+      "title": "Redução de movimento artificial da câmera",
+      "definition": "Solicita um controle geral de redução dos movimentos artificiais da câmera. A cobertura de tremor, balanço e oscilação exige declarações próprias.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "camera.motion_tunneling": {
+      "title": "Redução da visão periférica durante deslocamento rápido",
+      "definition": "Restringe temporariamente a visão periférica durante deslocamentos para reduzir a sensação de movimento.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "camera.shake": {
+      "title": "Tremores da câmera",
+      "definition": "Intensidade de tremores adicionados à câmera. Zero desativa os tremores e um representa o máximo. Não inclui oscilação ao andar.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "labels": {
+        "en": "Camera shake"
+      }
+    },
+    "camera.sway": {
+      "title": "Balanço lateral da câmera",
+      "definition": "Balanço lateral da câmera. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "combat.aim_assist": {
+      "title": "Assistência de mira",
+      "definition": "Assistência de mira. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "combat.enemy_health": {
+      "title": "Redução da vida dos inimigos",
+      "definition": "Redução da vida dos inimigos. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "combat.enemy_projectile_speed": {
+      "title": "Velocidade dos projéteis inimigos",
+      "definition": "Velocidade dos projéteis inimigos. Fator em relação ao valor original (1×).",
+      "intent": {
+        "type": "multiplier",
+        "unit": "x",
+        "min": 0
+      }
+    },
+    "combat.immortality": {
+      "title": "Impedir a morte do personagem",
+      "definition": "Impedir a morte do personagem. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "combat.incoming_damage": {
+      "title": "Redução do dano recebido",
+      "definition": "Redução do dano recebido. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "combat.lock_duration": {
+      "title": "Duração da trava de alvo",
+      "definition": "Duração da trava de alvo. Duração em milissegundos.",
+      "intent": {
+        "type": "duration",
+        "min": 0,
+        "unit": "ms"
+      }
+    },
+    "combat.lock_on": {
+      "title": "Trava de alvo",
+      "definition": "Trava de alvo. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "combat.melee_magnetism": {
+      "title": "Aproximação assistida em ataques corpo a corpo",
+      "definition": "Aproximação assistida em ataques corpo a corpo. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "combat.one_hit_kill": {
+      "title": "Derrotar inimigos com um golpe",
+      "definition": "Derrotar inimigos com um golpe. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "combat.one_hit_stagger": {
+      "title": "Quebrar postura com um golpe",
+      "definition": "Quebrar postura com um golpe. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "combat.outgoing_damage": {
+      "title": "Ajuste do dano causado",
+      "definition": "Ajuste do dano causado. Fator em relação ao valor original (1×).",
+      "intent": {
+        "type": "multiplier",
+        "unit": "x",
+        "min": 0
+      }
+    },
+    "combat.perfect_dodge_window": {
+      "title": "Janela de tempo para esquiva perfeita",
+      "definition": "Janela de tempo para esquiva perfeita. Duração em milissegundos.",
+      "intent": {
+        "type": "duration",
+        "min": 0,
+        "unit": "ms"
+      }
+    },
+    "combat.stagger_strength": {
+      "title": "Intensidade da quebra de postura",
+      "definition": "Intensidade da quebra de postura. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "combat.vehicle_aim": {
+      "title": "Mira assistida em veículos",
+      "definition": "Mira assistida em veículos. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "communication.speech_to_text": {
+      "title": "Transcrição do chat de voz",
+      "definition": "Transcrição do chat de voz. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "communication.text_to_speech": {
+      "title": "Leitura do chat de texto",
+      "definition": "Leitura do chat de texto. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.abs": {
+      "title": "Freios ABS configuráveis",
+      "definition": "Freios ABS configuráveis. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.automatic_braking": {
+      "title": "Frenagem automática",
+      "definition": "O jogo aciona os freios sem entrada do jogador. Não equivale a ABS.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.automatic_steering": {
+      "title": "Direção automática",
+      "definition": "O jogo assume o esterçamento. Uma correção leve da trajetória não é equivalente.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.autopilot": {
+      "title": "Condução automática até o destino",
+      "definition": "Conduz o veículo ao destino integrando navegação e controle da trajetória. Especificar quais trajetos e ações exigem intervenção.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.braking": {
+      "title": "Frenagem assistida",
+      "definition": "Permite assistência à frenagem. A necessidade de acionar o freio depende do grau de intervenção.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.damage": {
+      "title": "Redução dos danos do veículo",
+      "definition": "Redução dos danos do veículo. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.fuel": {
+      "title": "Consumo de combustível configurável",
+      "definition": "Consumo de combustível configurável. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.racing_line": {
+      "title": "Trajetória recomendada na pista",
+      "definition": "Trajetória recomendada na pista. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.shifting": {
+      "title": "Troca automática de marchas",
+      "definition": "Troca automática de marchas. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.speed_limiter": {
+      "title": "Limitador de velocidade adaptativo",
+      "definition": "Limitador de velocidade adaptativo. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.stability": {
+      "title": "Controle de estabilidade",
+      "definition": "Controle de estabilidade. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.steering": {
+      "title": "Assistência de direção",
+      "definition": "Permite assistência na direção, inclusive correções parciais. Não especifica se o jogador precisa comandar o volante.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.tire_wear": {
+      "title": "Desgaste dos pneus configurável",
+      "definition": "Desgaste dos pneus configurável. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "driving.traction": {
+      "title": "Controle de tração",
+      "definition": "Controle de tração. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "gameplay.ai_aggression": {
+      "title": "Limite de agressividade dos adversários",
+      "definition": "Limite de agressividade dos adversários. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "gameplay.ai_difficulty": {
+      "title": "Dificuldade da inteligência artificial",
+      "definition": "Dificuldade da inteligência artificial. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "gameplay.assist_achievements": {
+      "title": "Conquistas disponíveis com assistência",
+      "definition": "Conquistas disponíveis com assistência. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "gameplay.assist_mid_session": {
+      "title": "Ajustes de assistência durante a partida",
+      "definition": "Ajustes de assistência durante a partida. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "gameplay.assist_presets": {
+      "title": "Perfis de assistência",
+      "definition": "Oferece conjuntos de ajustes de assistência aplicáveis em grupo. Não define os efeitos individuais nem a reversibilidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "gameplay.auto_stand": {
+      "title": "Levantar ao iniciar corrida",
+      "definition": "Levantar ao iniciar corrida. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "gameplay.manual_save": {
+      "title": "Salvamento manual",
+      "definition": "Salvamento manual. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "gameplay.movement_speed": {
+      "title": "Velocidade padrão de deslocamento",
+      "definition": "Velocidade padrão de deslocamento. Fator em relação ao valor original (1×).",
+      "intent": {
+        "type": "multiplier",
+        "unit": "x",
+        "min": 0
+      }
+    },
+    "gameplay.pause": {
+      "title": "Pausa durante a partida",
+      "definition": "Pausa durante a partida. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "gameplay.power_recovery": {
+      "title": "Velocidade de recuperação de energia",
+      "definition": "Velocidade de recuperação de energia. Fator em relação ao valor original (1×).",
+      "intent": {
+        "type": "multiplier",
+        "unit": "x",
+        "min": 0
+      }
+    },
+    "gameplay.rewind": {
+      "title": "Retroceder e retomar a partida",
+      "definition": "Retroceder e retomar a partida. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "gameplay.simplified_minigames": {
+      "title": "Minijogos simplificados",
+      "definition": "Minijogos simplificados. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "gameplay.skip_sequence": {
+      "title": "Pular sequência difícil",
+      "definition": "Pular sequência difícil. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "gameplay.speed": {
+      "title": "Ajuste da velocidade do jogo",
+      "definition": "Velocidade da simulação relativa ao tempo normal. 0,5 representa metade da velocidade. Não é a velocidade do personagem.",
+      "intent": {
+        "type": "multiplier",
+        "unit": "x",
+        "min": 0
+      }
+    },
+    "hud.center_dot": {
+      "title": "Ponto central permanente",
+      "definition": "Ponto central permanente. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.controller_icons": {
+      "title": "Seleção dos ícones de botões do controle",
+      "definition": "Seleção dos ícones de botões do controle. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.map": {
+      "title": "Mapa configurável",
+      "definition": "Mapa configurável. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.marker_size": {
+      "title": "Tamanho dos marcadores no mundo",
+      "definition": "Tamanho dos marcadores no mundo. Classe ordinal de tamanho. Não implica uma altura física ou equivalência em pixels.",
+      "intent": {
+        "type": "enum",
+        "options": [
+          "small",
+          "medium",
+          "large",
+          "x_large",
+          "xx_large",
+          "xxx_large"
+        ]
+      }
+    },
+    "hud.minimap_size": {
+      "title": "Tamanho do minimapa",
+      "definition": "Tamanho do minimapa. Classe ordinal de tamanho. Não implica uma altura física ou equivalência em pixels.",
+      "intent": {
+        "type": "enum",
+        "options": [
+          "small",
+          "medium",
+          "large",
+          "x_large",
+          "xx_large",
+          "xxx_large"
+        ]
+      }
+    },
+    "hud.pit": {
+      "title": "Avisos dos boxes",
+      "definition": "Avisos dos boxes. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.projectile_path": {
+      "title": "Trajetória de arremesso",
+      "definition": "Trajetória de arremesso. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.proximity": {
+      "title": "Setas de proximidade",
+      "definition": "Setas de proximidade. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.reticle_opacity": {
+      "title": "Opacidade da mira",
+      "definition": "Opacidade da mira. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "hud.reticle_shape": {
+      "title": "Formato da retícula",
+      "definition": "Formato da retícula. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.reticle_size": {
+      "title": "Tamanho da retícula",
+      "definition": "Tamanho da retícula. Classe ordinal de tamanho. Não implica uma altura física ou equivalência em pixels.",
+      "intent": {
+        "type": "enum",
+        "options": [
+          "small",
+          "medium",
+          "large",
+          "x_large",
+          "xx_large",
+          "xxx_large"
+        ]
+      }
+    },
+    "hud.reticle_visibility": {
+      "title": "Visibilidade da mira",
+      "definition": "Visibilidade da mira. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.scale": {
+      "title": "Escala da interface",
+      "definition": "Escala da interface. Fator em relação ao valor original (1×).",
+      "intent": {
+        "type": "multiplier",
+        "unit": "x",
+        "min": 0
+      }
+    },
+    "hud.speedometer": {
+      "title": "Formato do velocímetro",
+      "definition": "Formato do velocímetro. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.track_warning": {
+      "title": "Aviso de perigo na pista",
+      "definition": "Aviso de perigo na pista. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.units": {
+      "title": "Unidades de medida",
+      "definition": "Unidades de medida. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.vehicle_names": {
+      "title": "Nomes sobre os veículos",
+      "definition": "Nomes sobre os veículos. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.visibility": {
+      "title": "Visibilidade de componentes da interface",
+      "definition": "Visibilidade de componentes da interface. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "hud.wrong_way": {
+      "title": "Aviso de sentido errado",
+      "definition": "Aviso de sentido errado. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.adaptive_controller": {
+      "title": "Suporte ao Xbox Adaptive Controller",
+      "definition": "Suporte ao Xbox Adaptive Controller. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.aim_curve": {
+      "title": "Curva de resposta da mira",
+      "definition": "Curva de resposta da mira. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.aim_sensitivity": {
+      "title": "Sensibilidade da mira",
+      "definition": "Sensibilidade da mira. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.deadzone": {
+      "title": "Zona morta configurável",
+      "definition": "Zona morta configurável. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "input.dialogue_haptics": {
+      "title": "Vibração de diálogos",
+      "definition": "Transforma a fala em sinais táteis sincronizados com o diálogo. A vibração de impacto genérica não satisfaz esta preferência.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.dpad_steering": {
+      "title": "Direção no direcional digital",
+      "definition": "Direção no direcional digital. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.fishing_alternative": {
+      "title": "Alternativas à rotação do analógico na pesca",
+      "definition": "Alternativas à rotação do analógico na pesca. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.focus_single_button": {
+      "title": "Ativar foco com um botão",
+      "definition": "Ativar foco com um botão. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.full_remap": {
+      "title": "Remapeamento completo dos comandos",
+      "definition": "Permite reatribuir todas as ações jogáveis do dispositivo abrangido, inclusive as ações necessárias para progredir.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.hold_delay": {
+      "title": "Atraso para reconhecer uma pressão longa",
+      "definition": "Atraso para reconhecer uma pressão longa. Duração em milissegundos.",
+      "intent": {
+        "type": "duration",
+        "min": 0,
+        "unit": "ms"
+      }
+    },
+    "input.hold_instead_of_taps": {
+      "title": "Segurar em vez de repetir toques",
+      "definition": "Substitui uma sequência de apertos repetidos por uma pressão contínua. Alternar um estado com um toque é outro recurso.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.hold_multiplier": {
+      "title": "Redução do tempo de pressão",
+      "definition": "Fator de duração da pressão exigida em relação ao tempo original. Menor significa mais curta.",
+      "intent": {
+        "type": "multiplier",
+        "unit": "x",
+        "min": 0
+      }
+    },
+    "input.hold_to_toggle": {
+      "title": "Alternância em vez de manter pressionado",
+      "definition": "Um toque ativa a ação até novo toque. Não equivale a trocar toques repetidos por uma pressão contínua.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.invert_x": {
+      "title": "Inverter eixo horizontal da câmera",
+      "definition": "Inverter eixo horizontal da câmera. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.invert_y": {
+      "title": "Inverter eixo vertical da câmera",
+      "definition": "Inverter eixo vertical da câmera. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.layouts": {
+      "title": "Layouts alternativos de controle",
+      "definition": "Layouts alternativos de controle. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.left_handed": {
+      "title": "Layout para canhotos",
+      "definition": "Layout para canhotos. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.look_sensitivity": {
+      "title": "Sensibilidade da câmera",
+      "definition": "Sensibilidade da câmera. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.remap": {
+      "title": "Remapeamento de comandos disponíveis",
+      "definition": "Permite reatribuir comandos a controles físicos. Informar ações excluídas e dispositivos cobertos.",
+      "intent": {
+        "type": "boolean"
+      },
+      "aliases": [
+        "input.remapping"
+      ]
+    },
+    "input.single_stick": {
+      "title": "Jogabilidade com um analógico",
+      "definition": "Jogabilidade com um analógico. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.swap_clutch": {
+      "title": "Troca de embreagem e freio de mão",
+      "definition": "Troca de embreagem e freio de mão. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.swap_gears": {
+      "title": "Inversão dos comandos de troca de marcha",
+      "definition": "Inversão dos comandos de troca de marcha. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.swap_sticks": {
+      "title": "Troca entre analógicos esquerdo e direito",
+      "definition": "Troca entre analógicos esquerdo e direito. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      },
+      "aliases": [
+        "input.stick_swap"
+      ]
+    },
+    "input.tap_multiplier": {
+      "title": "Multiplicador de toques",
+      "definition": "Multiplicador de toques. Fator em relação ao valor original (1×).",
+      "intent": {
+        "type": "multiplier",
+        "unit": "x",
+        "min": 0
+      }
+    },
+    "input.toggle_aim": {
+      "title": "Alternar mira com um toque",
+      "definition": "Alternar mira com um toque. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.toggle_interact": {
+      "title": "Alternar interação com um toque",
+      "definition": "Alternar interação com um toque. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.toggle_nitro": {
+      "title": "Alternar nitro com um toque",
+      "definition": "Alternar nitro com um toque. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "input.trigger_resistance": {
+      "title": "Resistência dos gatilhos adaptativos",
+      "definition": "Resistência dos gatilhos adaptativos. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "input.trigger_vibration": {
+      "title": "Vibração dos gatilhos adaptativos",
+      "definition": "Vibração dos gatilhos adaptativos. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "input.vibration": {
+      "title": "Ajuste ou desativação da vibração",
+      "definition": "Ajuste ou desativação da vibração. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "navigation.audio_guidance": {
+      "title": "Orientação por som",
+      "definition": "Pistas sonoras para seguir uma rota. Não implica direção automática.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "navigation.gps_tones": {
+      "title": "Avisos sonoros de curva",
+      "definition": "Avisos sonoros de curva. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "navigation.gps_voice": {
+      "title": "Instruções de GPS faladas",
+      "definition": "Instruções de GPS faladas. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "navigation.turn_indicator": {
+      "title": "Indicação visual de curva no GPS",
+      "definition": "Indicação visual de curva no GPS. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "text.closed_captions": {
+      "title": "Legendas de sons não verbais",
+      "definition": "Representação textual de sons não verbais relevantes à partida.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "text.direction": {
+      "title": "Direção de origem da fala",
+      "definition": "Indica visualmente a direção de onde vem a fala, inclusive quando o falante estiver fora do enquadramento.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "text.language": {
+      "title": "Seleção de idioma do texto",
+      "definition": "Permite escolher o idioma do texto da interface. O idioma de diálogos legendados tem seleção própria quando documentada.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "text.localized_overlay": {
+      "title": "Sobreposição de texto localizado",
+      "definition": "Sobreposição de texto localizado. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "text.sign_language": {
+      "title": "Interpretação em língua de sinais",
+      "definition": "Disponibiliza interpretação em uma língua de sinais. A língua, os trechos e os modos cobertos precisam de confirmação.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "text.speaker_colors": {
+      "title": "Cores por falante",
+      "definition": "Cor associada ao falante. Não substitui a identificação por texto.",
+      "intent": {
+        "type": "boolean"
+      },
+      "labels": {
+        "en": "Speaker colors"
+      }
+    },
+    "text.speaker_names": {
+      "title": "Identificação de falantes",
+      "definition": "Identificação textual do falante quando a identidade é conhecida.",
+      "intent": {
+        "type": "boolean"
+      },
+      "labels": {
+        "en": "Speaker names"
+      }
+    },
+    "text.subtitle_background": {
+      "title": "Fundo das legendas",
+      "definition": "Ativação do fundo atrás do texto. Intensidade é uma preferência separada.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "text.subtitle_language": {
+      "title": "Idioma das legendas",
+      "definition": "Idioma de exibição das falas, independente do idioma do áudio e dos menus.",
+      "intent": {
+        "type": "enum",
+        "options": [
+          "pt-BR",
+          "en",
+          "fr",
+          "it",
+          "de",
+          "es-ES",
+          "es-419",
+          "pl",
+          "ru",
+          "ja",
+          "ko"
+        ]
+      },
+      "labels": {
+        "en": "Subtitle language"
+      }
+    },
+    "text.subtitle_opacity": {
+      "title": "Opacidade do fundo das legendas",
+      "definition": "Opacidade do fundo das legendas de 0 (transparente) a 1 (opaco).",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      },
+      "labels": {
+        "en": "Subtitle background opacity"
+      }
+    },
+    "text.subtitle_size": {
+      "title": "Tamanho das legendas",
+      "definition": "Tamanho das legendas. Classe ordinal de tamanho. Não implica uma altura física ou equivalência em pixels.",
+      "intent": {
+        "type": "enum",
+        "options": [
+          "small",
+          "medium",
+          "large",
+          "x_large",
+          "xx_large",
+          "xxx_large"
+        ]
+      },
+      "labels": {
+        "en": "Subtitle size"
+      }
+    },
+    "text.subtitles": {
+      "title": "Legendas de diálogo",
+      "definition": "Exibição do diálogo falado como texto. Não implica representação de efeitos sonoros.",
+      "intent": {
+        "type": "boolean"
+      },
+      "labels": {
+        "en": "Dialogue subtitles"
+      }
+    },
+    "text.ui_size": {
+      "title": "Tamanho do texto da interface",
+      "definition": "Tamanho do texto da interface. Classe ordinal de tamanho. Não implica uma altura física ou equivalência em pixels.",
+      "intent": {
+        "type": "enum",
+        "options": [
+          "small",
+          "medium",
+          "large",
+          "x_large",
+          "xx_large",
+          "xxx_large"
+        ]
+      }
+    },
+    "video.alert_effects": {
+      "title": "Intensidade dos efeitos de alerta",
+      "definition": "Intensidade dos efeitos de alerta. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "video.brightness": {
+      "title": "Ajuste da luminosidade",
+      "definition": "Ajuste da luminosidade. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "video.color_ui": {
+      "title": "Intensidade da compensação de cores na interface",
+      "definition": "Intensidade da compensação de cores na interface. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "video.color_world": {
+      "title": "Intensidade da compensação de cores no cenário",
+      "definition": "Intensidade da compensação de cores no cenário. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "video.colorblind": {
+      "title": "Paletas para daltonismo",
+      "definition": "Oferece alternativas de cor para distinguir informação visual. Registrar se afeta interface, mundo ou ambos.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "video.damage_effects": {
+      "title": "Intensidade de efeitos ao receber dano",
+      "definition": "Intensidade de efeitos ao receber dano. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "video.dark_flash": {
+      "title": "Substituição de clarão por escurecimento",
+      "definition": "Substituição de clarão por escurecimento. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "video.depth_of_field": {
+      "title": "Controle de profundidade de campo",
+      "definition": "Controle de profundidade de campo. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "video.film_grain": {
+      "title": "Controle de granulação",
+      "definition": "Controle de granulação. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "video.flash_reduction": {
+      "title": "Redução geral de flashes",
+      "definition": "Reduz a frequência ou a intensidade de flashes. O controle isolado não demonstra a eliminação de todos os efeitos.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "video.high_contrast": {
+      "title": "Destaque de elementos com alto contraste",
+      "definition": "Separa elementos relevantes do fundo por contraste elevado. Identificar se a função cobre cenários, personagens ou interface.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "video.lens_distortion": {
+      "title": "Controle da distorção de lente",
+      "definition": "Controle da distorção de lente. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "video.motion_blur": {
+      "title": "Intensidade do desfoque de movimento",
+      "definition": "Intensidade do desfoque de movimento. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "video.vignette": {
+      "title": "Controle de escurecimento das bordas",
+      "definition": "Controle de escurecimento das bordas. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "wheel.axis_inversion": {
+      "title": "Inversão de eixos do volante ou pedais",
+      "definition": "Inversão de eixos do volante ou pedais. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "wheel.centering": {
+      "title": "Força de centralização do volante",
+      "definition": "Força de centralização do volante. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "wheel.damping": {
+      "title": "Amortecimento do volante",
+      "definition": "Amortecimento do volante. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "wheel.force_feedback": {
+      "title": "Intensidade do retorno de força",
+      "definition": "Intensidade do retorno de força. Fração da intensidade entre ausência (0) e máximo (1) na escala declarada.",
+      "intent": {
+        "type": "float",
+        "min": 0,
+        "max": 1,
+        "unit": "ratio"
+      }
+    },
+    "wheel.linearity": {
+      "title": "Linearidade da direção",
+      "definition": "Linearidade da direção. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    },
+    "wheel.sensitivity": {
+      "title": "Sensibilidade da direção",
+      "definition": "Sensibilidade da direção. Solicita a disponibilidade desta função, sem determinar sua intensidade.",
+      "intent": {
+        "type": "boolean"
+      }
+    }
+  }
+}

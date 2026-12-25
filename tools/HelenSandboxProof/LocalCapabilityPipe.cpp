@@ -50,6 +50,18 @@ namespace {
 namespace helen::sandbox {
     LocalCapabilityPipe::LocalCapabilityPipe(PSID container) : Name(NewName()),Pipe(CreateEndpoint(Name,container)) {}
     const std::wstring& LocalCapabilityPipe::GetName() const noexcept { return Name; }
+    HANDLE LocalCapabilityPipe::OpenAuthenticatedSession(const WorkerProcess& worker, PSID container) {
+        if (SessionOpened) { throw std::logic_error("Worker pipe session is already consumed"); }
+        SessionOpened=true;
+        PipeIo::Connect(Pipe.Get());
+        ULONG client=0;
+        if (!GetNamedPipeClientProcessId(Pipe.Get(),&client)) { throw std::system_error(GetLastError(),std::system_category(),"Pipe client identity"); }
+        if (client!=worker.ProcessId() || WaitForSingleObject(worker.ProcessHandle(),0)!=WAIT_TIMEOUT) {
+            throw std::invalid_argument("Unexpected or exited pipe peer");
+        }
+        WorkerTokenPolicy::RequireRestricted(worker.ProcessHandle(),container);
+        return Pipe.Get();
+    }
     void LocalCapabilityPipe::Serve(const WorkerProcess& worker,PSID container,unsigned requests) {
         (void)ServeSession(worker,container,requests,{});
     }
@@ -60,11 +72,7 @@ namespace helen::sandbox {
     std::string LocalCapabilityPipe::ServeSession(const WorkerProcess& worker,PSID container,unsigned requests,std::span<const std::byte> initialMessage) {
         if (requests==0 || requests>8) { throw std::invalid_argument("Request budget outside proof limit"); }
         try {
-            PipeIo::Connect(Pipe.Get());
-            ULONG client=0;
-            if (!GetNamedPipeClientProcessId(Pipe.Get(),&client)) { throw std::system_error(GetLastError(),std::system_category(),"Pipe client identity"); }
-            if (client!=worker.ProcessId() || WaitForSingleObject(worker.ProcessHandle(),0)!=WAIT_TIMEOUT) { throw std::invalid_argument("Unexpected or exited pipe peer"); }
-            WorkerTokenPolicy::RequireRestricted(worker.ProcessHandle(),container);
+            (void)OpenAuthenticatedSession(worker,container);
             std::array<std::byte,16> session{};
             if (BCryptGenRandom(nullptr,reinterpret_cast<PUCHAR>(session.data()),static_cast<ULONG>(session.size()),BCRYPT_USE_SYSTEM_PREFERRED_RNG)!=0) { throw std::runtime_error("Session entropy unavailable"); }
             PipeIo::Write(Pipe.Get(),session);

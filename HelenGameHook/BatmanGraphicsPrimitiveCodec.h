@@ -22,7 +22,8 @@ namespace helen {
          * @brief Writes an exactly representable uint32 as a GAS double into pre-cleared borrowed result storage.
          * @param result Engine result already cleared to undefined; never pass a managed or uncleared value.
          * @param value Integer to return; all uint32 values are exactly representable by the engine double.
+         * @return True on numeric publication; false preserves a managed/unknown result record without overwriting it.
          */
-        static void WriteNumber(BatmanGraphicsPrimitiveResult& result, std::uint32_t value) noexcept;
+        static bool WriteNumber(BatmanGraphicsPrimitiveResult& result, std::uint32_t value) noexcept;
     };
 }

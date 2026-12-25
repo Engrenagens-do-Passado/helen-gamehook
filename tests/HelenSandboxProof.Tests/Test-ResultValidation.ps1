@@ -54,4 +54,27 @@ foreach ($case in @(
     if (-not $rejected) { throw 'Runner failure was hidden behind blocked native output' }
 }
 if ((Get-ProofRunOutcome -Report ([pscustomobject]@{suite='Hostile';outcome='Blocked';verified=$true}) -ExitCode 2 -ExpectedSuite Hostile) -cne 'Blocked') { throw 'Verified blocked run rejected' }
+$preparedLines=@($hostileLines | Where-Object { ($_ | ConvertFrom-Json).scenario -clike 'native-socket*' } |
+    ForEach-Object { $_.Replace('"Hostile"','"PreparedNetwork"') })
+$preparedBlocked=($preparedLines + '{"suite":"PreparedNetwork","scenario":"network","outcome":"Blocked","stage":"WSAStartup","positive_control":0,"win32":10107}') -join "`n"
+if ((Assert-ProofResult -ExitCode 2 -OutputText $preparedBlocked -ErrorText '' -ExpectedSuite PreparedNetwork -AllowBlocked) -cne 'Blocked') {
+    throw 'Prepared launcher setup refusal must remain blocked coverage'
+}
+$preparedPass=$preparedBlocked.Replace('"Blocked"','"Pass"').Replace('"WSAStartup"','"connect"').Replace('10107','10013')+
+    "`n"+'{"suite":"PreparedNetwork","outcome":"Pass"}'
+Assert-ProofResult -ExitCode 0 -OutputText $preparedPass -ErrorText '' -ExpectedSuite PreparedNetwork
+foreach ($case in @(
+    @{Code=0;Text=$preparedBlocked;Error=''},
+    @{Code=2;Text=$preparedBlocked;Error='cleanup failed'},
+    @{Code=2;Text=($preparedBlocked -split "`n" | Select-Object -Skip 1) -join "`n";Error=''},
+    @{Code=2;Text=$preparedBlocked.Replace('10107','5');Error=''},
+    @{Code=2;Text=$preparedBlocked.Replace('"WSAStartup"','"connect"');Error=''})) {
+    $rejected=$false
+    try { $null=Assert-ProofResult -ExitCode $case.Code -OutputText $case.Text -ErrorText $case.Error -ExpectedSuite PreparedNetwork -AllowBlocked }
+    catch { $rejected=$true }
+    if (-not $rejected) { throw 'Invalid prepared network evidence was accepted' }
+}
+if ((Get-ProofRunOutcome -Report ([pscustomobject]@{suite='PreparedNetwork';outcome='Blocked';verified=$true}) -ExitCode 2 -ExpectedSuite PreparedNetwork) -cne 'Blocked') {
+    throw 'Prepared network runner lost its blocked classification'
+}
 Write-Output '{"suite":"ResultValidation","outcome":"Pass"}'

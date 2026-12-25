@@ -150,6 +150,52 @@ namespace
     }
 }
 
+/** @brief Exercises selective trusted settlement on real files, including fail-closed invalid selections and UTF-16 session preservation. */
+void RunSelectiveIniSynchronizationTests(const std::filesystem::path& root) {
+    for (unsigned scenario = 0; scenario < 7; ++scenario) {
+        const auto directory = root / ("selected-" + std::to_string(scenario));
+        std::filesystem::create_directories(directory);
+        const auto original = directory / "settings.ini";
+        std::string originalBytes = "[HUD]\r\nSize=7\r\n[Visual]\r\nBloom=True\r\n";
+        std::string overlayBytes = "[HUD]\r\nSize=9\r\n[Visual]\r\nBloom=False\r\n";
+        std::string expectedBytes = "[HUD]\r\nSize=7\r\n[Visual]\r\nBloom=False\r\n";
+        if (scenario == 1) {
+            for (std::string* bytes : {&originalBytes, &overlayBytes, &expectedBytes}) {
+                std::string encoded("\xff\xfe", 2);
+                for (char value : *bytes) { encoded.push_back(value); encoded.push_back('\0'); }
+                *bytes = std::move(encoded);
+            }
+        }
+        WriteAllBytes(original, originalBytes);
+        helen::FileWriteRoutingService routing(directory / "cache", directory);
+        DWORD error = ERROR_SUCCESS;
+        Expect(routing.Initialize({{"selected", original, helen::FileWritePolicy::Redirect, helen::FileReadPolicy::Redirected}}, error),
+            "Selective fixture routing initialization failed.");
+        const auto overlay = routing.GetRouteDiagnostics()[0].OverlayPath;
+        WriteAllBytes(overlay, overlayBytes);
+        std::vector<helen::IniValueEdit> edits;
+        if (scenario != 2) { edits.emplace_back(L"HUD", L"Size", scenario == 4 ? L"8" : L"7"); }
+        if (scenario == 3) { edits.emplace_back(L"hud", L"size", L"7"); }
+        if (scenario == 5) { edits.emplace_back(L"HUD", L"Missing", L"7"); }
+        if (scenario == 6) {
+            for (unsigned index = 0; index < 64; ++index) { edits.emplace_back(L"HUD", L"Extra" + std::to_wstring(index), L"7"); }
+        }
+        const auto transaction = routing.BeginTrustedWrite({original}, error);
+        Expect(transaction != nullptr, "Selective fixture trusted transaction failed.");
+        const bool result = transaction->SynchronizeIniEdits(edits, error);
+        Expect(ReadNativePath(original) == originalBytes, "Selective synchronization mutated the persistent original.");
+        if (scenario < 2) {
+            Expect(result && error == ERROR_SUCCESS, "Valid selective synchronization failed.");
+            Expect(ReadNativePath(overlay) == expectedBytes, "Selective synchronization lost unrelated session bytes or encoding.");
+        } else {
+            Expect(!result && error != ERROR_SUCCESS, "Invalid selective synchronization was accepted.");
+            Expect(ReadNativePath(overlay) == overlayBytes, "Rejected selected fields partially mutated the overlay.");
+            Expect(routing.GetAttributes(original) == INVALID_FILE_ATTRIBUTES && GetLastError() == ERROR_WRITE_FAULT,
+                "Failed trusted settlement did not latch the route.");
+        }
+    }
+}
+
 /**
  * @brief Verifies real-file session routing, exact source policies, handle tracking, and trusted synchronization.
  */
@@ -161,6 +207,7 @@ void RunFileWriteRoutingServiceTests()
 
     try
     {
+        RunSelectiveIniSynchronizationTests(root);
         const std::filesystem::path cache_directory = root / "cache";
         const std::filesystem::path request_base = root / "documents";
         const std::filesystem::path redirect_path = request_base / "redirect.ini";

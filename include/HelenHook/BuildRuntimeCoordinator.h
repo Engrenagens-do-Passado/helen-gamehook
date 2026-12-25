@@ -27,6 +27,7 @@ namespace helen
     public:
         /**
          * @brief Captures the startup command list, observer declarations, and generic command surfaces used by one active build.
+         * @throws std::invalid_argument When a dynamic observer is declared without a bound response provider; no startup command runs.
          * @param startup_command_ids Command identifiers that must run once after runtime services are ready.
          * @param state_observers Declarative live-state observers that should mirror game state into Helen config.
          * @param command_dispatcher Registered config dispatcher updated by observer emissions.

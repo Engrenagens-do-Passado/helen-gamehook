@@ -31,6 +31,8 @@ namespace helen
         D3d9PresentationPolicy PresentationOverrides;
 
     public:
+        /** @brief Optional game panel submitted before Present. Set only during bootstrap before Install. */
+        void (*BeforePresent)(IDirect3DDevice9&) noexcept = nullptr;
         /**
          * @brief Binds the hook set to the declared pack-scoped replacement rules.
          * @param replacements Pack-scoped replacement rules that should activate the subsystem.
@@ -66,6 +68,11 @@ namespace helen
          */
         static bool TrySetVsyncOverride(IDirect3DDevice9& device, D3d9VsyncOverride mode);
 
+        /** @brief Checks registered idle device/active owner under the registry lock without changing policy or calling COM.
+         * This is point-in-time preflight, not a reservation. Publication must recheck and the caller must retain the device.
+         */
+        static bool CanSetVsyncOverride(IDirect3DDevice9& device);
+
         /**
          * @brief Validates declared replacement assets and installs the `Direct3DCreate9` import hook when needed.
          * @return True when no `D3D9` replacements are declared or when validation and hook installation succeed; otherwise false.
@@ -89,6 +96,10 @@ namespace helen
          * @return Active hook set instance or `nullptr` when the subsystem is not installed.
          */
         static D3d9TextureReplacementHookSet* Current() noexcept;
+
+        /** @brief Give the active overlay one presentation opportunity, then preserve the original result. */
+        static HRESULT WINAPI PresentDetour(IDirect3DDevice9* self, const RECT* source, const RECT* destination,
+            HWND window, const RGNDATA* dirty);
 
         /**
          * @brief Import-table detour for `Direct3DCreate9` that logs live `D3D9` activation.

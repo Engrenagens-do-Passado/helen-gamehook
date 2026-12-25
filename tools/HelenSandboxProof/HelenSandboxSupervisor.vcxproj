@@ -9,6 +9,12 @@
   <ItemGroup><ClCompile Include="LocalCapabilityPipe.cpp" /><ClCompile Include="WorkerCreation.cpp" /><ClCompile Include="FixtureJournal.cpp" /></ItemGroup>
   <ItemGroup><ClCompile Include="..\..\tests\HelenSandboxProof.Tests\NativeHostileProbe.cpp" /><ClCompile Include="..\..\tests\HelenSandboxProof.Tests\NativeSocketProbe.cpp" /></ItemGroup>
   <ItemGroup><ClCompile Include="WorkerSession.cpp" /></ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\tests\HelenSandboxProof.Tests\PreparedNetworkTests.cpp" />
+    <ClCompile Include="..\HelenScriptRuntime\PreparedWorkerLauncher.cpp" />
+    <ClCompile Include="..\HelenScriptRuntime\PinnedWorkerImage.cpp" />
+  </ItemGroup>
+  <ItemGroup><ClCompile Include="..\..\tests\HelenSandboxProof.Tests\WorkerWinsockTrace.cpp" /></ItemGroup>
   <ItemGroup><ClCompile Include="ScriptCompletionCodec.cpp" /></ItemGroup>
   <ItemGroup><ClCompile Include="PipeIo.cpp" /><ClCompile Include="PipeOperation.cpp" /><ClCompile Include="PipeCompletion.cpp" /><ClCompile Include="PipeOperationQueue.cpp" /><ClCompile Include="BridgeCodec.cpp" /><ClCompile Include="ProofCapabilityService.cpp" /></ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

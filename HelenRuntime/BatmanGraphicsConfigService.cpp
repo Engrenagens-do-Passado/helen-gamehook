@@ -1,4 +1,5 @@
 #include <HelenHook/BatmanGraphicsConfigService.h>
+#include <HelenHook/IniTextCodec.h>
 #include <HelenHook/BatmanDisplayModeService.h>
 #include <HelenHook/BatmanGraphicsFileOperations.h>
 #include <HelenHook/FileWriteRoutingService.h>
@@ -12,14 +13,12 @@
 #include <array>
 #include <atomic>
 #include <charconv>
-#include <cstring>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <limits>
 #include <mutex>
 #include <optional>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -46,30 +45,6 @@ namespace
      * The sequence remains collision-safe even when several callers request paths during the same tick count.
      */
     std::atomic<std::uint64_t> BatmanGraphicsTransactionSequence{ 0 };
-
-    /**
-     * @brief Identifies the on-disk text encoding that must be preserved for one Batman INI document.
-     */
-    enum class IniTextEncoding
-    {
-        /** @brief Single-byte text used by Batman's generated `BmEngine.ini`. */
-        SingleByte,
-        /** @brief BOM-prefixed UTF-16 little-endian text used by the retail launcher `UserEngine.ini`. */
-        Utf16LittleEndian
-    };
-
-    /**
-     * @brief Stores decoded INI lines together with the original on-disk encoding required for writes.
-     */
-    struct IniTextDocument
-    {
-        /** @brief Decoded UTF-8 lines without trailing carriage-return characters. */
-        std::vector<std::string> Lines;
-        /** @brief Original file encoding that must be retained when the document is persisted. */
-        IniTextEncoding Encoding{ IniTextEncoding::SingleByte };
-        /** @brief Exact original bytes retained so failed dual-file publication can stage this document for reconciliation. */
-        std::string RawBytes;
-    };
 
     /**
      * @brief Stores the normalized Batman graphics draft values used by the ActionScript graphics menu.
@@ -252,43 +227,6 @@ namespace
     }
 
     /**
-     * @brief Splits one INI assignment line into key and value components.
-     * @param line Raw INI line that may contain one `key=value` assignment.
-     * @param key Receives the trimmed assignment key on success.
-     * @param value Receives the trimmed assignment value on success.
-     * @return True when the line contains one assignment; otherwise false.
-     */
-    bool TrySplitIniAssignment(std::string_view line, std::string& key, std::string& value)
-    {
-        const std::size_t separator_index = line.find('=');
-        if (separator_index == std::string_view::npos)
-        {
-            return false;
-        }
-
-        key = TrimAscii(line.substr(0, separator_index));
-        value = TrimAscii(line.substr(separator_index + 1));
-        return !key.empty();
-    }
-
-    /**
-     * @brief Returns true when one INI line declares the supplied section.
-     * @param line Raw INI line that may contain one section declaration.
-     * @param section_name Exact section name that should be matched.
-     * @return True when the line declares the supplied section; otherwise false.
-     */
-    bool IsIniSectionDeclaration(std::string_view line, std::string_view section_name)
-    {
-        const std::string trimmed = TrimAscii(line);
-        if (trimmed.size() < 3 || trimmed.front() != '[' || trimmed.back() != ']')
-        {
-            return false;
-        }
-
-        return trimmed.substr(1, trimmed.size() - 2) == section_name;
-    }
-
-    /**
      * @brief Reads exact bytes from one file while permitting concurrent readers but not requiring write or delete sharing.
      * @param path File path whose bytes should be loaded.
      * @return Exact file bytes when the file can be read completely; otherwise no value.
@@ -346,13 +284,6 @@ namespace
     }
 
     /**
-     * @brief Splits decoded UTF-8 INI text into normalized lines before line-oriented helpers consume it.
-     * @param text Decoded text whose CRLF or LF delimiters should be consumed.
-     * @return Lines without trailing carriage-return characters.
-     */
-    std::vector<std::string> SplitIniTextIntoLines(const std::string& text);
-
-    /**
      * @brief Reads every line from one text file while normalizing trailing carriage returns away.
      * @param path Text file path that should be loaded.
      * @return File lines without trailing carriage returns when the file opens successfully; otherwise no value.
@@ -365,7 +296,7 @@ namespace
             return std::nullopt;
         }
 
-        return SplitIniTextIntoLines(*file_bytes);
+        return helen::IniTextCodec::SplitLines(*file_bytes);
     }
 
     /**
@@ -394,206 +325,11 @@ namespace
         return static_cast<bool>(stream);
     }
 
-    /**
-     * @brief Splits decoded UTF-8 INI text into normalized lines.
-     * @param text Decoded text whose CRLF or LF delimiters should be consumed.
-     * @return Lines without trailing carriage-return characters.
-     */
-    std::vector<std::string> SplitIniTextIntoLines(const std::string& text)
-    {
-        std::istringstream stream(text);
-        std::vector<std::string> lines;
-        std::string line;
-        while (std::getline(stream, line))
-        {
-            if (!line.empty() && line.back() == '\r')
-            {
-                line.pop_back();
-            }
-
-            lines.push_back(line);
-        }
-
-        return lines;
-    }
-
-    /**
-     * @brief Converts one UTF-16 string into UTF-8 without replacing malformed input.
-     * @param text UTF-16 text that should be converted.
-     * @return UTF-8 text when conversion succeeds; otherwise no value.
-     */
-    std::optional<std::string> TryConvertUtf16ToUtf8(const std::wstring& text)
-    {
-        if (text.empty())
-        {
-            return std::string();
-        }
-
-        if (text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
-        {
-            return std::nullopt;
-        }
-
-        const int text_length = static_cast<int>(text.size());
-        const int required_length = WideCharToMultiByte(
-            CP_UTF8,
-            WC_ERR_INVALID_CHARS,
-            text.data(),
-            text_length,
-            nullptr,
-            0,
-            nullptr,
-            nullptr);
-        if (required_length <= 0)
-        {
-            return std::nullopt;
-        }
-
-        std::string converted(static_cast<std::size_t>(required_length), '\0');
-        const int actual_length = WideCharToMultiByte(
-            CP_UTF8,
-            WC_ERR_INVALID_CHARS,
-            text.data(),
-            text_length,
-            converted.data(),
-            required_length,
-            nullptr,
-            nullptr);
-        if (actual_length != required_length)
-        {
-            return std::nullopt;
-        }
-
-        return converted;
-    }
-
-    /**
-     * @brief Converts one UTF-8 string into UTF-16 without replacing malformed input.
-     * @param text UTF-8 text that should be converted.
-     * @return UTF-16 text when conversion succeeds; otherwise no value.
-     */
-    std::optional<std::wstring> TryConvertUtf8ToUtf16(const std::string& text)
-    {
-        if (text.empty())
-        {
-            return std::wstring();
-        }
-
-        if (text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
-        {
-            return std::nullopt;
-        }
-
-        const int text_length = static_cast<int>(text.size());
-        const int required_length = MultiByteToWideChar(
-            CP_UTF8,
-            MB_ERR_INVALID_CHARS,
-            text.data(),
-            text_length,
-            nullptr,
-            0);
-        if (required_length <= 0)
-        {
-            return std::nullopt;
-        }
-
-        std::wstring converted(static_cast<std::size_t>(required_length), L'\0');
-        const int actual_length = MultiByteToWideChar(
-            CP_UTF8,
-            MB_ERR_INVALID_CHARS,
-            text.data(),
-            text_length,
-            converted.data(),
-            required_length);
-        if (actual_length != required_length)
-        {
-            return std::nullopt;
-        }
-
-        return converted;
-    }
-
-    /**
-     * @brief Reads one Batman INI while decoding and remembering its native text encoding.
-     * @param path Existing INI path that should be loaded.
-     * @return Decoded document for supported single-byte or UTF-16LE input; otherwise no value.
-     */
-    std::optional<IniTextDocument> TryReadIniDocument(const std::filesystem::path& path)
-    {
+    /** @brief Reads existing bytes through the current filesystem owner and delegates text decoding to the shared codec. */
+    std::optional<helen::IniTextDocument> TryReadIniDocument(const std::filesystem::path& path) {
         const std::optional<std::string> file_bytes = TryReadFileBytes(path);
-        if (!file_bytes.has_value())
-        {
-            return std::nullopt;
-        }
-
-        IniTextDocument document;
-        document.RawBytes = *file_bytes;
-        std::string decoded_text;
-        if (file_bytes->size() >= 2 &&
-            static_cast<unsigned char>((*file_bytes)[0]) == 0xFF &&
-            static_cast<unsigned char>((*file_bytes)[1]) == 0xFE)
-        {
-            const std::size_t encoded_length = file_bytes->size() - 2;
-            if ((encoded_length % sizeof(wchar_t)) != 0)
-            {
-                return std::nullopt;
-            }
-
-            std::wstring wide_text(encoded_length / sizeof(wchar_t), L'\0');
-            std::memcpy(wide_text.data(), file_bytes->data() + 2, encoded_length);
-            const std::optional<std::string> converted = TryConvertUtf16ToUtf8(wide_text);
-            if (!converted.has_value())
-            {
-                return std::nullopt;
-            }
-
-            decoded_text = *converted;
-            document.Encoding = IniTextEncoding::Utf16LittleEndian;
-        }
-        else
-        {
-            decoded_text = *file_bytes;
-            document.Encoding = IniTextEncoding::SingleByte;
-        }
-
-        document.Lines = SplitIniTextIntoLines(decoded_text);
-        return document;
-    }
-
-    /**
-     * @brief Encodes one decoded INI document using its original text encoding and CRLF line endings.
-     * @param document Decoded lines and required on-disk encoding.
-     * @return Complete encoded bytes ready for closed-file publication, or no value when UTF-8 conversion fails.
-     */
-    std::optional<std::string> TryEncodeIniDocument(const IniTextDocument& document)
-    {
-        std::string text;
-        for (std::size_t index = 0; index < document.Lines.size(); ++index)
-        {
-            text += document.Lines[index];
-            if (index + 1 < document.Lines.size())
-            {
-                text += "\r\n";
-            }
-        }
-
-        if (document.Encoding == IniTextEncoding::SingleByte)
-        {
-            return text;
-        }
-
-        const std::optional<std::wstring> wide_text = TryConvertUtf8ToUtf16(text);
-        if (!wide_text.has_value())
-        {
-            return std::nullopt;
-        }
-
-        const unsigned char byte_order_mark[] = { 0xFF, 0xFE };
-        std::string encoded_bytes(reinterpret_cast<const char*>(byte_order_mark), sizeof(byte_order_mark));
-        encoded_bytes.append(
-            reinterpret_cast<const char*>(wide_text->data()),
-            wide_text->size() * sizeof(wchar_t));
-        return encoded_bytes;
+        if (!file_bytes) { return std::nullopt; }
+        return helen::IniTextCodec::Decode(*file_bytes);
     }
 
     /**
@@ -677,7 +413,6 @@ namespace
         return std::filesystem::path(transaction_path);
     }
 
-
     /**
      * @brief Stages exact recovery bytes into a newly-created sibling candidate without overwriting any existing path.
      * @param recovery_path Closed recovery artifact whose exact bytes should be copied.
@@ -709,8 +444,6 @@ namespace
         error_code = ERROR_SUCCESS;
         return true;
     }
-
-
 
     /**
      * @brief Cleans every transaction path successfully created by one dual-INI publication attempt.
@@ -1023,196 +756,6 @@ namespace
     }
 
     /**
-     * @brief Reads one required INI value from a specific section.
-     * @param lines Loaded INI file lines that should be searched.
-     * @param section_name Exact section name that owns the required value.
-     * @param key_name Exact key name that should be resolved within the section.
-     * @return Trimmed INI value when found; otherwise no value.
-     */
-    std::optional<std::string> TryReadIniValue(
-        const std::vector<std::string>& lines,
-        std::string_view section_name,
-        std::string_view key_name)
-    {
-        bool in_target_section = false;
-        for (const std::string& line : lines)
-        {
-            const std::string trimmed = TrimAscii(line);
-            if (trimmed.empty() || trimmed[0] == ';')
-            {
-                continue;
-            }
-
-            if (trimmed.front() == '[')
-            {
-                in_target_section = IsIniSectionDeclaration(trimmed, section_name);
-                continue;
-            }
-
-            if (!in_target_section)
-            {
-                continue;
-            }
-
-            std::string key;
-            std::string value;
-            if (!TrySplitIniAssignment(trimmed, key, value))
-            {
-                continue;
-            }
-
-            if (key == key_name)
-            {
-                return value;
-            }
-        }
-
-        return std::nullopt;
-    }
-
-    /**
-     * @brief Updates one required INI value inside a specific section.
-     * @param lines Loaded INI file lines that should be updated in place.
-     * @param section_name Exact section name that owns the target value.
-     * @param key_name Exact key name that should be updated.
-     * @param encoded_value Replacement value text that should be written.
-     * @return True when the target key is found and replaced; otherwise false.
-     */
-    bool UpdateIniValue(
-        std::vector<std::string>& lines,
-        std::string_view section_name,
-        std::string_view key_name,
-        std::string_view encoded_value)
-    {
-        bool in_target_section = false;
-        for (std::string& line : lines)
-        {
-            const std::string trimmed = TrimAscii(line);
-            if (trimmed.empty() || trimmed[0] == ';')
-            {
-                continue;
-            }
-
-            if (trimmed.front() == '[')
-            {
-                in_target_section = IsIniSectionDeclaration(trimmed, section_name);
-                continue;
-            }
-
-            if (!in_target_section)
-            {
-                continue;
-            }
-
-            std::string key;
-            std::string value;
-            if (!TrySplitIniAssignment(trimmed, key, value))
-            {
-                continue;
-            }
-
-            if (key == key_name)
-            {
-                line = std::string(key_name) + "=" + std::string(encoded_value);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * @brief Ensures one INI assignment exists by updating it when present or appending it when missing.
-     * @param lines Loaded INI file lines that should be updated in place.
-     * @param section_name Exact section name that owns the target value.
-     * @param key_name Exact key name that should be updated or inserted.
-     * @param encoded_value Replacement value text that should be written.
-     * @return True when the section exists and is updated, or when a new section/key is appended.
-     */
-    bool UpsertIniValue(
-        std::vector<std::string>& lines,
-        std::string_view section_name,
-        std::string_view key_name,
-        std::string_view encoded_value)
-    {
-        if (UpdateIniValue(lines, section_name, key_name, encoded_value))
-        {
-            return true;
-        }
-
-        const std::string section_header = std::string("[") + std::string(section_name) + "]";
-        bool in_target_section = false;
-        bool section_found = false;
-        std::size_t insert_index = lines.size();
-
-        for (std::size_t index = 0; index < lines.size(); ++index)
-        {
-            const std::string trimmed = TrimAscii(lines[index]);
-            if (trimmed.empty() || trimmed[0] == ';')
-            {
-                continue;
-            }
-
-            if (trimmed.front() == '[')
-            {
-                if (in_target_section)
-                {
-                    insert_index = index;
-                    in_target_section = false;
-                }
-
-                if (IsIniSectionDeclaration(trimmed, section_name))
-                {
-                    section_found = true;
-                    in_target_section = true;
-                }
-
-                continue;
-            }
-
-            if (!in_target_section)
-            {
-                continue;
-            }
-
-            std::string key;
-            std::string value;
-            if (!TrySplitIniAssignment(trimmed, key, value))
-            {
-                continue;
-            }
-
-            if (key == key_name)
-            {
-                lines[index] = std::string(key_name) + "=" + std::string(encoded_value);
-                return true;
-            }
-        }
-
-        if (in_target_section)
-        {
-            section_found = true;
-            insert_index = lines.size();
-        }
-
-        const std::string new_line = std::string(key_name) + "=" + std::string(encoded_value);
-        if (section_found)
-        {
-            lines.insert(lines.begin() + static_cast<std::ptrdiff_t>(insert_index), new_line);
-            return true;
-        }
-
-        if (!lines.empty() && !TrimAscii(lines.back()).empty())
-        {
-            lines.push_back("");
-        }
-
-        lines.push_back(section_header);
-        lines.push_back(new_line);
-        return true;
-    }
-
-    /**
      * @brief Parses one strict integer setting from trimmed INI text.
      * @param text Trimmed INI value that should encode an integer.
      * @param value Receives the parsed integer on success.
@@ -1467,7 +1010,7 @@ namespace
         int& state,
         int& encoded_value)
     {
-        const std::optional<std::string> value = TryReadIniValue(lines, "Engine.HUD", "ConsoleFontSize");
+        const std::optional<std::string> value = helen::IniTextCodec::ReadValue(lines, "Engine.HUD", "ConsoleFontSize");
         if (!value.has_value())
         {
             return false;
@@ -1498,7 +1041,7 @@ namespace
         const std::optional<std::vector<std::string>> engine_lines = TryReadAllLines(engine_ini_path);
         if (engine_lines.has_value())
         {
-            if (TryReadIniValue(*engine_lines, "Engine.HUD", "ConsoleFontSize").has_value())
+            if (helen::IniTextCodec::ReadValue(*engine_lines, "Engine.HUD", "ConsoleFontSize").has_value())
             {
                 resolved_path = engine_ini_path;
                 lines = *engine_lines;
@@ -1509,7 +1052,7 @@ namespace
         const std::optional<std::vector<std::string>> game_lines = TryReadAllLines(game_ini_path);
         if (game_lines.has_value())
         {
-            if (TryReadIniValue(*game_lines, "Engine.HUD", "ConsoleFontSize").has_value())
+            if (helen::IniTextCodec::ReadValue(*game_lines, "Engine.HUD", "ConsoleFontSize").has_value())
             {
                 resolved_path = game_ini_path;
                 lines = *game_lines;
@@ -1740,7 +1283,7 @@ namespace
             return std::nullopt;
         }
         const char* section = field == BatmanGraphicsField::Physx ? "Engine.Engine" : "SystemSettings";
-        const std::optional<std::string> raw = TryReadIniValue(lines, section, Keys[index]);
+        const std::optional<std::string> raw = helen::IniTextCodec::ReadValue(lines, section, Keys[index]);
         int value;
         if (!raw.has_value()) {
             return std::nullopt;
@@ -1846,28 +1389,28 @@ namespace
 
         failed_setting = L"SystemSettings.Fullscreen";
         if (!TryEncodeBoolValue(state.Fullscreen, encoded_value) ||
-            !UpdateIniValue(lines, "SystemSettings", "Fullscreen", encoded_value))
+            !helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "Fullscreen", encoded_value))
         {
             return false;
         }
 
         failed_setting = L"SystemSettings.ResX";
         encoded_value = std::to_string(state.ResolutionWidth);
-        if (!UpdateIniValue(lines, "SystemSettings", "ResX", encoded_value))
+        if (!helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "ResX", encoded_value))
         {
             return false;
         }
 
         failed_setting = L"SystemSettings.ResY";
         encoded_value = std::to_string(state.ResolutionHeight);
-        if (!UpdateIniValue(lines, "SystemSettings", "ResY", encoded_value))
+        if (!helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "ResY", encoded_value))
         {
             return false;
         }
 
         failed_setting = L"SystemSettings.UseVsync";
         if (!TryEncodeBoolValue(state.Vsync, encoded_value) ||
-            !UpdateIniValue(lines, "SystemSettings", "UseVsync", encoded_value))
+            !helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "UseVsync", encoded_value))
         {
             return false;
         }
@@ -1880,49 +1423,49 @@ namespace
         }
 
         encoded_value = std::to_string(encoded_msaa);
-        if (!UpdateIniValue(lines, "SystemSettings", "MaxMultisamples", encoded_value))
+        if (!helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "MaxMultisamples", encoded_value))
         {
             return false;
         }
 
         failed_setting = L"SystemSettings.DetailMode";
         encoded_value = std::to_string(DeriveDetailModeFromDraft(state));
-        if (!UpdateIniValue(lines, "SystemSettings", "DetailMode", encoded_value))
+        if (!helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "DetailMode", encoded_value))
         {
             return false;
         }
 
         failed_setting = L"SystemSettings.Bloom";
         if (!TryEncodeBoolValue(state.Bloom, encoded_value) ||
-            !UpdateIniValue(lines, "SystemSettings", "Bloom", encoded_value))
+            !helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "Bloom", encoded_value))
         {
             return false;
         }
 
         failed_setting = L"SystemSettings.DynamicShadows";
         if (!TryEncodeBoolValue(state.DynamicShadows, encoded_value) ||
-            !UpdateIniValue(lines, "SystemSettings", "DynamicShadows", encoded_value))
+            !helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "DynamicShadows", encoded_value))
         {
             return false;
         }
 
         failed_setting = L"SystemSettings.MotionBlur";
         if (!TryEncodeBoolValue(state.MotionBlur, encoded_value) ||
-            !UpdateIniValue(lines, "SystemSettings", "MotionBlur", encoded_value))
+            !helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "MotionBlur", encoded_value))
         {
             return false;
         }
 
         failed_setting = L"SystemSettings.Distortion";
         if (!TryEncodeBoolValue(state.Distortion, encoded_value) ||
-            !UpdateIniValue(lines, "SystemSettings", "Distortion", encoded_value))
+            !helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "Distortion", encoded_value))
         {
             return false;
         }
 
         failed_setting = L"SystemSettings.FogVolumes";
         if (!TryEncodeBoolValue(state.FogVolumes, encoded_value) ||
-            !UpdateIniValue(lines, "SystemSettings", "FogVolumes", encoded_value))
+            !helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "FogVolumes", encoded_value))
         {
             return false;
         }
@@ -1930,28 +1473,28 @@ namespace
         failed_setting = L"SystemSettings.DisableSphericalHarmonicLights";
         const int encoded_disable_spherical_harmonic_lights = state.SphericalHarmonicLighting == 0 ? 1 : 0;
         if (!TryEncodeBoolValue(encoded_disable_spherical_harmonic_lights, encoded_value) ||
-            !UpdateIniValue(lines, "SystemSettings", "DisableSphericalHarmonicLights", encoded_value))
+            !helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "DisableSphericalHarmonicLights", encoded_value))
         {
             return false;
         }
 
         failed_setting = L"SystemSettings.AmbientOcclusion";
         if (!TryEncodeBoolValue(state.AmbientOcclusion, encoded_value) ||
-            !UpdateIniValue(lines, "SystemSettings", "AmbientOcclusion", encoded_value))
+            !helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "AmbientOcclusion", encoded_value))
         {
             return false;
         }
 
         failed_setting = L"Engine.Engine.PhysXLevel";
         encoded_value = std::to_string(state.Physx);
-        if (!UpdateIniValue(lines, "Engine.Engine", "PhysXLevel", encoded_value))
+        if (!helen::IniTextCodec::UpdateValue(lines, "Engine.Engine", "PhysXLevel", encoded_value))
         {
             return false;
         }
 
         failed_setting = L"SystemSettings.Stereo";
         if (!TryEncodeBoolValue(state.Stereo, encoded_value) ||
-            !UpdateIniValue(lines, "SystemSettings", "Stereo", encoded_value))
+            !helen::IniTextCodec::UpdateValue(lines, "SystemSettings", "Stereo", encoded_value))
         {
             return false;
         }
@@ -1989,7 +1532,7 @@ namespace
         }
 
         const std::optional<std::string> original_engine_bytes = TryReadFileBytes(ini_path);
-        const std::optional<IniTextDocument> existing_user_document = TryReadIniDocument(user_ini_path);
+        const std::optional<helen::IniTextDocument> existing_user_document = TryReadIniDocument(user_ini_path);
         if (!original_engine_bytes.has_value())
         {
             if (trusted_transaction != nullptr)
@@ -2010,8 +1553,8 @@ namespace
             return {helen::BatmanGraphicsApplyOutcome::NotApplied, {}};
         }
 
-        std::vector<std::string> engine_lines = SplitIniTextIntoLines(*original_engine_bytes);
-        IniTextDocument user_document = *existing_user_document;
+        std::vector<std::string> engine_lines = helen::IniTextCodec::SplitLines(*original_engine_bytes);
+        helen::IniTextDocument user_document = *existing_user_document;
         std::wstring failed_setting;
         if (!TryApplyDraftStateToIniLines(state, engine_lines, failed_setting))
         {
@@ -2033,9 +1576,8 @@ namespace
             return {helen::BatmanGraphicsApplyOutcome::NotApplied, {}};
         }
 
-        IniTextDocument generated_document;
-        generated_document.Lines = std::move(engine_lines);
-        const std::optional<std::string> generated_bytes = TryEncodeIniDocument(generated_document);
+        const helen::IniTextDocument generated_document(std::move(engine_lines), helen::IniTextEncoding::SingleByte, {});
+        const std::optional<std::string> generated_bytes = helen::IniTextCodec::Encode(generated_document);
         if (!generated_bytes.has_value())
         {
             if (trusted_transaction != nullptr)
@@ -2046,7 +1588,7 @@ namespace
             return {helen::BatmanGraphicsApplyOutcome::NotApplied, {}};
         }
 
-        const std::optional<std::string> user_bytes = TryEncodeIniDocument(user_document);
+        const std::optional<std::string> user_bytes = helen::IniTextCodec::Encode(user_document);
         if (!user_bytes.has_value())
         {
             if (trusted_transaction != nullptr)
@@ -2145,7 +1687,7 @@ namespace helen
     /** @brief Captures one launcher document without writing config; individual malformed fields remain absent. */
     BatmanGraphicsSnapshot BatmanGraphicsConfigService::CaptureReadSnapshot() const {
         const std::filesystem::path user_ini_path = ini_path_.parent_path() / "UserEngine.ini";
-        const std::optional<IniTextDocument> document = TryReadIniDocument(user_ini_path);
+        const std::optional<helen::IniTextDocument> document = TryReadIniDocument(user_ini_path);
         if (!document.has_value()) {
             Logf(L"[graphics] Snapshot failed: unable to read launcher INI path=%ls.", user_ini_path.wstring().c_str());
             return BatmanGraphicsSnapshot(BatmanGraphicsSnapshot::Values{});
@@ -2157,7 +1699,7 @@ namespace helen
     bool BatmanGraphicsConfigService::LoadIntoDispatcher(CommandDispatcher& dispatcher) const
     {
         const std::filesystem::path user_ini_path = ini_path_.parent_path() / "UserEngine.ini";
-        const std::optional<IniTextDocument> user_document = TryReadIniDocument(user_ini_path);
+        const std::optional<helen::IniTextDocument> user_document = TryReadIniDocument(user_ini_path);
         if (!user_document.has_value())
         {
             Logf(L"[graphics] Load failed: unable to read launcher INI path=%ls.", user_ini_path.wstring().c_str());
@@ -2293,7 +1835,7 @@ namespace helen
 
         std::vector<std::string> lines = *existing_lines;
         const std::string encoded_value = std::to_string(subtitle_font_size);
-        if (!UpsertIniValue(lines, "Engine.HUD", "ConsoleFontSize", encoded_value))
+        if (!helen::IniTextCodec::UpsertValue(lines, "Engine.HUD", "ConsoleFontSize", encoded_value))
         {
             if (trusted_transaction != nullptr)
             {
@@ -2307,7 +1849,8 @@ namespace helen
         if (trusted_transaction != nullptr)
         {
             DWORD synchronization_error = ERROR_SUCCESS;
-            if (!trusted_transaction->Synchronize(synchronization_error))
+            if (!trusted_transaction->SynchronizeIniEdits(
+                std::array<IniValueEdit, 1>{IniValueEdit(L"Engine.HUD", L"ConsoleFontSize", std::to_wstring(subtitle_font_size))}, synchronization_error))
             {
                 BatmanGraphicsIntegrityUncertain.store(true);
                 Logf(L"[subtitle] Apply %s, but session synchronization failed error=%lu; persistence is locked.",

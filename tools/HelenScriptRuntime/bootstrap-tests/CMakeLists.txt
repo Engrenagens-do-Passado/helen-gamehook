@@ -27,11 +27,20 @@ add_executable(HelenDynamicBootstrapHost DynamicBootstrapHost.cpp)
 target_compile_options(HelenDynamicBootstrapHost PRIVATE /W4 /WX)
 
 if(DEFINED RUNTIME_ARTIFACT_ROOT)
-    add_executable(HelenRealRuntimeBootstrapHost RealRuntimeHost.cpp)
+    add_executable(HelenGenericCoreTests ../GenericCoreFixtureMain.cpp ../../../tests/HelenRuntime.Tests/GenericCommandExecutorTests.cpp ../../../tests/HelenRuntime.Tests/GenericProviderAdmissionTests.cpp
+        ../../../tests/HelenRuntime.Tests/BuildRuntimeCoordinatorTests.cpp ../../../tests/HelenRuntime.Tests/ExternalBindingServiceTests.cpp)
+    target_include_directories(HelenGenericCoreTests PRIVATE ../../../include)
+    target_compile_features(HelenGenericCoreTests PRIVATE cxx_std_20)
+    target_compile_options(HelenGenericCoreTests PRIVATE /W4 /WX)
+    set_property(TARGET HelenGenericCoreTests PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+    target_link_options(HelenGenericCoreTests PRIVATE /LTCG)
+    target_link_libraries(HelenGenericCoreTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../../HelenRuntime/bin/Win32/$<CONFIG>/HelenRuntime.lib")
+    add_executable(HelenRealRuntimeBootstrapHost RealRuntimeHost.cpp RuntimeGraphicsScene.cpp RuntimeGraphicsDisplay.cpp RuntimeSubtitleProbe.cpp)
+    target_include_directories(HelenRealRuntimeBootstrapHost PRIVATE "../../../include")
     target_compile_features(HelenRealRuntimeBootstrapHost PRIVATE cxx_std_20)
     target_compile_options(HelenRealRuntimeBootstrapHost PRIVATE /W4 /WX)
     target_link_libraries(HelenRealRuntimeBootstrapHost PRIVATE
-        "${RUNTIME_ARTIFACT_ROOT}/HelenGameHook.lib" "${RUNTIME_ARTIFACT_ROOT}/dinput8.lib")
+        "${RUNTIME_ARTIFACT_ROOT}/HelenGameHook.lib" "${RUNTIME_ARTIFACT_ROOT}/dinput8.lib" d3d9)
     add_custom_command(TARGET HelenRealRuntimeBootstrapHost POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${RUNTIME_ARTIFACT_ROOT}/HelenGameHook.dll" "$<TARGET_FILE_DIR:HelenRealRuntimeBootstrapHost>/HelenGameHook.dll"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${RUNTIME_ARTIFACT_ROOT}/dinput8.dll" "$<TARGET_FILE_DIR:HelenRealRuntimeBootstrapHost>/dinput8.dll")

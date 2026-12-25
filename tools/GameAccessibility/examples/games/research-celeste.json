@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "celeste",
+  "title": "Celeste",
+  "provenance": "documented",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://gameaccess.info/celeste-motor-accessibility-options/"
+  ],
+  "features": {
+    "gameplay.speed": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "A SpecialEffect descreve o ajuste de velocidade de 50% a 100% no modo de assistência."
+    }
+  }
+}

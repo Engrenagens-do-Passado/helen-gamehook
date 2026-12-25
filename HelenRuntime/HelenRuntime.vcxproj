@@ -72,15 +72,18 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="ActivePackSetBuilder.cpp" />
-    <ClCompile Include="BatmanDisplayMode.cpp" />
-    <ClCompile Include="BatmanDisplayModeResponseProvider.cpp" />
-    <ClCompile Include="BatmanDisplayModeService.cpp" />
-    <ClCompile Include="BatmanDisplayCatalog.cpp" />
-    <ClCompile Include="BatmanGraphicsConfigService.cpp" />
-    <ClCompile Include="BatmanGraphicsSnapshot.cpp" />
-    <ClCompile Include="BatmanGraphicsSessionService.cpp" />
-    <ClCompile Include="BatmanGraphicsDraftState.cpp" />
-    <ClCompile Include="BatmanGraphicsFileOperations.cpp" />
+    <ClCompile Include="CaptionRenderer.cpp" />
+    <ClCompile Include="CaptionCatalog.cpp" />
+    <ClCompile Include="D3d9CaptionPanel.cpp" />
+    <ClInclude Include="..\include\HelenHook\CaptionCatalog.h" />
+    <ClInclude Include="..\include\HelenHook\D3d9CaptionPanel.h" />
+    <ClInclude Include="CaptionSurface.h" />
+    <ClCompile Include="D3d9VsyncBinding.cpp" />
+    <ClInclude Include="..\include\HelenHook\D3d9VsyncBinding.h" />
+    <ClCompile Include="PrimitiveRecordCodec.cpp" />
+    <ClCompile Include="PrimitiveRecordLayout.cpp" />
+    <ClCompile Include="X86ExternalInterfaceDefinition.cpp" />
+    <ClCompile Include="SharedHookAdmission.cpp" />
     <ClCompile Include="BuildRuntimeCoordinator.cpp" />
     <ClCompile Include="BuildHookInstaller.cpp" />
     <ClCompile Include="CommandDispatcher.cpp" />
@@ -122,6 +125,10 @@
     <ClCompile Include="ModuleLoadRoutingHookSet.cpp" />
     <ClCompile Include="RuntimeLayout.cpp" />
     <ClCompile Include="RuntimeValueStore.cpp" />
+    <ClCompile Include="IniTextCodec.cpp" />
+    <ClCompile Include="IniValueEdit.cpp" />
+    <ClCompile Include="SessionIniOverlay.cpp" />
+    <ClCompile Include="StagedFileCopy.cpp" />
     <ClCompile Include="StartupScalarCommit.cpp" />
     <ClCompile Include="StartupScriptProfile.cpp" />
     <ClCompile Include="EntryPointBootstrap.cpp" />
@@ -132,27 +139,15 @@
     <ClCompile Include="WindowBehaviorHookSet.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\HelenHook\BatmanDisplayMode.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanDisplayEnvironment.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanDisplayModeService.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanDisplayCatalog.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanDisplayModeResponseProvider.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsConfigService.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsField.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsSnapshot.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsDraftState.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsApplyResult.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsApplyOutcome.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsFileOperations.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsOperationGuard.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsResolutionSelection.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsSession.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsSessionService.h" />
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsTransaction.h" />
     <ClInclude Include="..\include\HelenHook\BuildRuntimeCoordinator.h" />
     <ClInclude Include="..\include\HelenHook\BuildHookInstaller.h" />
     <ClInclude Include="..\include\HelenHook\BuildDefinition.h" />
     <ClInclude Include="..\include\HelenHook\BuildMatchDefinition.h" />
+    <ClInclude Include="..\include\HelenHook\CaptionCue.h" />
+    <ClInclude Include="..\include\HelenHook\CaptionFrame.h" />
+    <ClInclude Include="..\include\HelenHook\CaptionRenderer.h" />
+    <ClInclude Include="..\include\HelenHook\CaptionSpeaker.h" />
+    <ClInclude Include="..\include\HelenHook\CaptionStyle.h" />
     <ClInclude Include="..\include\HelenHook\CommandDefinition.h" />
     <ClInclude Include="..\include\HelenHook\CommandIntPair.h" />
     <ClInclude Include="..\include\HelenHook\CommandDispatcher.h" />
@@ -226,6 +221,13 @@
     <ClInclude Include="..\include\HelenHook\RuntimeLayout.h" />
     <ClInclude Include="..\include\HelenHook\RuntimeValueStore.h" />
     <ClInclude Include="..\include\HelenHook\StartupScalarCommit.h" />
+    <ClInclude Include="..\include\HelenHook\IniTextEncoding.h" />
+    <ClInclude Include="..\include\HelenHook\IniTextDocument.h" />
+    <ClInclude Include="..\include\HelenHook\IniTextCodec.h" />
+    <ClInclude Include="..\include\HelenHook\IniValueEdit.h" />
+    <ClInclude Include="..\include\HelenHook\SessionIniOverlay.h" />
+    <ClInclude Include="..\include\HelenHook\SessionIniSnapshot.h" />
+    <ClInclude Include="..\include\HelenHook\StagedFileCopy.h" />
     <ClInclude Include="..\include\HelenHook\StartupScriptProfile.h" />
     <ClInclude Include="..\include\HelenHook\EntryPointBootstrap.h" />
     <ClInclude Include="..\include\HelenHook\TextureReplacementDefinition.h" />

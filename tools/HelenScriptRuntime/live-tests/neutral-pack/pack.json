@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "id": "neutral-live",
+  "name": "Neutral live bridge fixture",
+  "targets": [{ "executables": ["fixture.exe"] }],
+  "builds": ["retail"]
+}

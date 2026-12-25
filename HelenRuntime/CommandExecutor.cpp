@@ -1,4 +1,3 @@
-#include <HelenHook/BatmanGraphicsConfigService.h>
 #include <HelenHook/CommandExecutor.h>
 
 #include <HelenHook/CommandDispatcher.h>
@@ -81,11 +80,9 @@ namespace helen
      */
     CommandExecutor::CommandExecutor(
         CommandDispatcher& dispatcher,
-        RuntimeValueStore& runtime_values,
-        BatmanGraphicsConfigService& graphics_config_service)
+        RuntimeValueStore& runtime_values)
         : dispatcher_(dispatcher),
-          runtime_values_(runtime_values),
-          graphics_config_service_(graphics_config_service)
+          runtime_values_(runtime_values)
     {
     }
 
@@ -268,40 +265,12 @@ namespace helen
             return true;
         }
 
-        if (step.Kind == "load-batman-graphics-draft-into-config")
-        {
-            return graphics_config_service_.LoadIntoDispatcher(dispatcher_);
-        }
 
-        if (step.Kind == "load-batman-subtitle-size-into-config")
-        {
-            return graphics_config_service_.LoadSubtitleSizeIntoDispatcher(dispatcher_);
-        }
 
-        if (step.Kind == "apply-batman-graphics-config")
-        {
-            return graphics_config_service_.ApplyFromDispatcher(dispatcher_);
-        }
 
-        if (step.Kind == "apply-batman-subtitle-size-config")
-        {
-            return graphics_config_service_.ApplySubtitleSizeFromDispatcher(dispatcher_);
-        }
 
-        if (step.Kind == "sync-batman-graphics-detail-level")
-        {
-            return graphics_config_service_.SyncDetailLevelFromDispatcher(dispatcher_);
-        }
 
-        if (step.Kind == "sync-batman-graphics-detail-preset")
-        {
-            return graphics_config_service_.ApplySelectedDetailLevelToDispatcher(dispatcher_);
-        }
 
-        if (step.Kind == "set-batman-graphics-resolution-mode")
-        {
-            return graphics_config_service_.ApplySelectedResolutionModeToDispatcher(dispatcher_);
-        }
 
         return false;
     }

@@ -54,6 +54,7 @@ int main() {
         ScriptDiagnosticTests::Check("var touched=0; throw new Proxy(Error('hidden'),{get(){touched++;},getOwnPropertyDescriptor(){touched++;}});", "\"message\":null,\"stack\":null");
         ScriptDiagnosticTests::Check("throw 12;", "\"message\":null");
         ScriptDiagnosticTests::Check("throw Error('ready failure');", "\"phase\":\"ready-completion\"", true, "ready-completion");
+        ScriptDiagnosticTests::Check("throw Error('event failure');", "\"phase\":\"event-completion\"", true, "event-completion");
         ScriptDiagnosticTests::Check("Error.prepareStackTrace=()=> '\\u0001'.repeat(100000); throw Error('\\u0002'.repeat(100000));", "\"truncated\":true");
         ScriptDiagnosticTests::Check("throw 'x'.repeat(127)+'\\ud83d\\ude00';", "\"truncated\":true");
         ScriptDiagnosticTests::Check("throw 'conversion needs memory';", "\"extractionFailed\":true", false, "initialization", true);

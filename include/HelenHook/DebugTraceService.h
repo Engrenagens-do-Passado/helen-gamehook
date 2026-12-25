@@ -114,7 +114,7 @@ namespace helen
         };
 
         /**
-         * @brief Captures one full debug state snapshot written to `batman-debug-state.json`.
+         * @brief Captures one full debug state snapshot written to the caller-selected state file.
          */
         class Snapshot
         {

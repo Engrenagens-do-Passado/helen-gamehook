@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "sf6",
+  "title": "Street Fighter 6",
+  "provenance": "documented",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://automaton-media.com/en/news/20230502-18743/"
+  ],
+  "features": {
+    "audio.opponent_distance": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "Pistas de áudio indicam a distância ao oponente."
+    }
+  }
+}

@@ -1,0 +1,276 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "reviewedAt": "2026-12-23",
+  "platform": "windows",
+  "provenance": "observed",
+  "gameId": "batman-arkham-asylum",
+  "title": "Batman Arkham Asylum GOTY",
+  "build": "steam-goty-1.0",
+  "sources": [
+    "repo:games/HelenBatmanAA/scripts/live-subtitles/profile-template.json",
+    "repo:games/HelenBatmanAA/scripts/live-subtitles/AsylumCaptionAdapter.cpp",
+    "repo:games/HelenBatmanAA/scripts/live-subtitles/Test-Handler.js",
+    "repo:docs/accessible-captions.md"
+  ],
+  "features": {
+    "text.subtitles": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "Legendas nativas em inglês. O controle do mod é independente."
+    }
+  },
+  "overrides": [
+    {
+      "when": {
+        "mods": [
+          "batman-aa-live-subtitles"
+        ],
+        "languages": [
+          "en"
+        ]
+      },
+      "features": {
+        "text.subtitles": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "caption.enabled",
+          "adjustableDuringGameplay": true,
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 1,
+            "step": 1,
+            "default": 1
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": false,
+                "native": 0
+              },
+              {
+                "intent": true,
+                "native": 1
+              }
+            ]
+          },
+          "note": "Ativa o painel do mod, sem alterar a preferência nativa."
+        },
+        "text.speaker_names": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "caption.names",
+          "adjustableDuringGameplay": true,
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 1,
+            "step": 1,
+            "default": 1
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": false,
+                "native": 0
+              },
+              {
+                "intent": true,
+                "native": 1
+              }
+            ]
+          },
+          "dependencies": [
+            {
+              "feature": "text.subtitles",
+              "equals": true
+            }
+          ],
+          "note": "Exibe o nome quando há uma identificação confiável."
+        },
+        "text.speaker_colors": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "caption.colors",
+          "adjustableDuringGameplay": true,
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 1,
+            "step": 1,
+            "default": 1
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": false,
+                "native": 0
+              },
+              {
+                "intent": true,
+                "native": 1
+              }
+            ]
+          },
+          "dependencies": [
+            {
+              "feature": "text.subtitles",
+              "equals": true
+            },
+            {
+              "feature": "text.speaker_names",
+              "equals": true
+            }
+          ]
+        },
+        "text.subtitle_opacity": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "caption.background",
+          "adjustableDuringGameplay": true,
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 4,
+            "step": 1,
+            "default": 4,
+            "unit": "level"
+          },
+          "mapping": {
+            "kind": "piecewise",
+            "points": [
+              {
+                "intent": 0,
+                "native": 0
+              },
+              {
+                "intent": 1,
+                "native": 4
+              }
+            ]
+          },
+          "dependencies": [
+            {
+              "feature": "text.subtitles",
+              "equals": true
+            }
+          ]
+        },
+        "text.subtitle_size": {
+          "status": "supported",
+          "implementation": "mod",
+          "confidence": "high",
+          "target": "subtitle.change",
+          "configuration": {
+            "type": "integer",
+            "min": 0,
+            "max": 5,
+            "step": 1,
+            "default": 3
+          },
+          "mapping": {
+            "kind": "table",
+            "points": [
+              {
+                "intent": "small",
+                "native": 0
+              },
+              {
+                "intent": "medium",
+                "native": 1
+              },
+              {
+                "intent": "large",
+                "native": 2
+              },
+              {
+                "intent": "x_large",
+                "native": 3
+              },
+              {
+                "intent": "xx_large",
+                "native": 4
+              },
+              {
+                "intent": "xxx_large",
+                "native": 5
+              }
+            ]
+          },
+          "adjustableDuringGameplay": true,
+          "note": "Índice do evento 23. O handler resolve o INI e a escala."
+        },
+        "text.subtitle_language": {
+          "status": "partial",
+          "implementation": "mod",
+          "confidence": "high",
+          "fixed": "en",
+          "note": "O catálogo desta cópia só foi testado em inglês."
+        }
+      }
+    },
+    {
+      "when": {
+        "mods": [
+          "batman-aa-live-graphics"
+        ],
+        "languages": [
+          "en"
+        ]
+      },
+      "features": {
+        "graphics.in_game_menu": {
+          "status": "supported",
+          "implementation": "mod",
+          "fixed": true,
+          "sources": [
+            "repo:games/HelenBatmanAA/scripts/live-graphics/GraphicsTimeline.as.inc"
+          ],
+          "note": "Options → Graphics Options no menu do Asylum."
+        },
+        "graphics.apply_without_restart": {
+          "status": "partial",
+          "implementation": "mod",
+          "fixed": true,
+          "sources": [
+            "repo:output/aa-proton-c768d87a/menu-events.txt",
+            "repo:games/HelenBatmanAA/scripts/live-graphics/Comparisons.md"
+          ],
+          "note": "VSync e sombras dinâmicas foram alterados e restaurados sem reiniciar a sessão. A releitura das sombras foi confirmada no menu. Outros ajustes permanecem sem confirmação."
+        }
+      }
+    },
+    {
+      "when": {
+        "mods": [
+          "batman-aa-live-graphics",
+          "batman-aa-graphics-comparisons"
+        ],
+        "languages": [
+          "en"
+        ]
+      },
+      "features": {
+        "graphics.screenshot_comparison": {
+          "status": "partial",
+          "implementation": "mod",
+          "fixed": true,
+          "note": "O pacote de comparações exibe pares OFF/ON para Bloom, sombras dinâmicas e oclusão ambiental. As demais linhas têm texto explicativo.",
+          "sources": [
+            "repo:games/HelenBatmanAA/scripts/live-graphics/Comparisons.md",
+            "repo:games/HelenBatmanAA/scripts/live-graphics/GraphicsScreenMethods.as.inc"
+          ]
+        }
+      }
+    }
+  ]
+}

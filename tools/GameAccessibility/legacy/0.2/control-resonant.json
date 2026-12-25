@@ -1,0 +1,275 @@
+{
+  "$schema": "./accessibility.schema.json",
+  "schemaVersion": "0.2.0",
+  "gameId": "control-resonant",
+  "title": "CONTROL Resonant",
+  "platform": "windows",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://remedy.helpshift.com/hc/en/5-control-resonant/faq/303-accessibility-options-in-control-resonant/",
+    "https://remedy.helpshift.com/hc/en/5-control-resonant/faq/306-getting-started-with-control-resonant-1789728345/"
+  ],
+  "features": {
+    "audio.bass": {
+      "status": "supported"
+    },
+    "audio.controller_speaker": {
+      "status": "supported",
+      "devices": [
+        "gamepad"
+      ],
+      "note": "Requer controle compatível."
+    },
+    "audio.dialogue": {
+      "status": "supported"
+    },
+    "audio.effects": {
+      "status": "supported"
+    },
+    "audio.hyperacusis_filter": {
+      "status": "supported",
+      "options": [
+        "low",
+        "high"
+      ]
+    },
+    "audio.master": {
+      "status": "supported"
+    },
+    "audio.mono": {
+      "status": "supported"
+    },
+    "audio.music": {
+      "status": "supported"
+    },
+    "audio.night_mode": {
+      "status": "supported"
+    },
+    "audio.treble": {
+      "status": "supported"
+    },
+    "camera.motion_tunneling": {
+      "status": "partial",
+      "note": "Shift Tunneling reduz o efeito de movimento durante a habilidade Shift."
+    },
+    "combat.enemy_projectile_speed": {
+      "status": "supported"
+    },
+    "combat.immortality": {
+      "status": "supported"
+    },
+    "combat.incoming_damage": {
+      "status": "supported",
+      "note": "Permite aumentar ou reduzir o dano recebido."
+    },
+    "combat.melee_magnetism": {
+      "status": "supported"
+    },
+    "combat.one_hit_kill": {
+      "status": "supported"
+    },
+    "combat.one_hit_stagger": {
+      "status": "supported"
+    },
+    "combat.outgoing_damage": {
+      "status": "supported"
+    },
+    "combat.perfect_dodge_window": {
+      "status": "supported"
+    },
+    "combat.stagger_strength": {
+      "status": "supported"
+    },
+    "gameplay.ai_aggression": {
+      "status": "supported",
+      "note": "Permite aumentar ou reduzir a agressividade."
+    },
+    "gameplay.assist_achievements": {
+      "status": "supported"
+    },
+    "gameplay.assist_mid_session": {
+      "status": "supported"
+    },
+    "gameplay.assist_presets": {
+      "status": "supported"
+    },
+    "gameplay.power_recovery": {
+      "status": "supported"
+    },
+    "hud.center_dot": {
+      "status": "supported"
+    },
+    "hud.controller_icons": {
+      "status": "supported",
+      "options": [
+        "auto",
+        "xbox",
+        "playstation"
+      ]
+    },
+    "hud.reticle_opacity": {
+      "status": "supported",
+      "note": "Opção de tornar a mira opaca."
+    },
+    "hud.reticle_visibility": {
+      "status": "supported",
+      "options": [
+        "always",
+        "contextual",
+        "hide"
+      ]
+    },
+    "hud.visibility": {
+      "status": "supported",
+      "options": [
+        "all",
+        "tracked_quest",
+        "tracking_reminder",
+        "primary_status",
+        "secondary_status",
+        "health",
+        "power",
+        "radar",
+        "ability_slots",
+        "radio",
+        "pickups",
+        "enemy_health",
+        "enemy_status",
+        "damage_numbers",
+        "damage_indicator",
+        "threat_indicator",
+        "gravity_anomaly"
+      ],
+      "note": "Ocultação total ou individual. As opções representam controles independentes."
+    },
+    "input.aim_sensitivity": {
+      "status": "supported"
+    },
+    "input.hold_to_toggle": {
+      "status": "partial",
+      "note": "Apenas ações compatíveis."
+    },
+    "input.invert_x": {
+      "status": "supported",
+      "devices": [
+        "mouse",
+        "gamepad"
+      ]
+    },
+    "input.invert_y": {
+      "status": "supported",
+      "devices": [
+        "mouse",
+        "gamepad"
+      ]
+    },
+    "input.look_sensitivity": {
+      "status": "supported",
+      "devices": [
+        "mouse",
+        "gamepad"
+      ]
+    },
+    "input.remap": {
+      "status": "supported",
+      "devices": [
+        "keyboard",
+        "mouse",
+        "gamepad"
+      ]
+    },
+    "input.swap_sticks": {
+      "status": "supported",
+      "devices": [
+        "gamepad"
+      ],
+      "note": "Requer controle compatível."
+    },
+    "input.trigger_resistance": {
+      "status": "supported",
+      "devices": [
+        "gamepad"
+      ],
+      "note": "Requer controle compatível."
+    },
+    "input.vibration": {
+      "status": "supported",
+      "devices": [
+        "gamepad"
+      ],
+      "note": "Requer controle compatível."
+    },
+    "text.localized_overlay": {
+      "status": "partial",
+      "note": "Somente nos conteúdos compatíveis."
+    },
+    "text.speaker_names": {
+      "status": "supported"
+    },
+    "text.subtitle_background": {
+      "status": "supported"
+    },
+    "text.subtitle_size": {
+      "status": "supported",
+      "options": [
+        "small",
+        "normal",
+        "large"
+      ]
+    },
+    "text.subtitles": {
+      "status": "supported"
+    },
+    "video.color_ui": {
+      "status": "supported"
+    },
+    "video.color_world": {
+      "status": "supported",
+      "note": "Inclui cenas cinematográficas. Independente da interface."
+    },
+    "video.colorblind": {
+      "status": "supported",
+      "options": [
+        "off",
+        "red_green",
+        "blue_yellow",
+        "monochrome"
+      ]
+    },
+    "video.depth_of_field": {
+      "status": "supported",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "video.film_grain": {
+      "status": "supported",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "video.lens_distortion": {
+      "status": "supported",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "video.motion_blur": {
+      "status": "supported",
+      "options": [
+        "on",
+        "off"
+      ]
+    },
+    "video.vignette": {
+      "status": "supported",
+      "options": [
+        "on",
+        "off"
+      ]
+    }
+  }
+}

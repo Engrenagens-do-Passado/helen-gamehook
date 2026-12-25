@@ -12,6 +12,9 @@ namespace
      */
     class Parser final
     {
+    private:
+        /** @brief Hard recursive value bound prevents malformed pack/profile JSON from exhausting the native stack. */
+        static constexpr std::size_t MaximumValueDepth = 64;
     public:
         /**
          * @brief Initializes the parser with the input text.
@@ -87,6 +90,16 @@ namespace
          */
         std::optional<helen::JsonValue> ParseValue()
         {
+            if (depth_ >= MaximumValueDepth) { return std::nullopt; }
+            ++depth_;
+            std::optional<helen::JsonValue> value = ParseValueBody();
+            --depth_;
+            return value;
+        }
+
+        /** @brief Parses one value only after its caller admits this level into the native recursion budget. */
+        std::optional<helen::JsonValue> ParseValueBody()
+        {
             SkipWhitespace();
             switch (Peek())
             {
@@ -139,7 +152,9 @@ namespace
                     return std::nullopt;
                 }
 
-                object.emplace(*key, std::move(*value));
+                if (!object.emplace(*key, std::move(*value)).second) {
+                    return std::nullopt;
+                }
                 if (Consume('}'))
                 {
                     return helen::JsonValue(std::move(object));
@@ -372,6 +387,8 @@ namespace
         std::string_view text_;
         /** @brief Current byte position inside the source text. */
         std::size_t position_{};
+        /** @brief Active recursive value count; siblings release their depth before the next value is parsed. */
+        std::size_t depth_{};
     };
 }
 

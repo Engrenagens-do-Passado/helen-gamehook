@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "neutral.live",
+  "packId": "neutral-live",
+  "buildId": "retail",
+  "source": "scripts/handler.js",
+  "worker": "script-runtime/HelenLiveWorker.exe",
+  "workerSha256": "GENERATED_BY_FIXTURE_RUNNER",
+  "containerName": "GENERATED_BY_FIXTURE_RUNNER",
+  "menu": {
+    "interface": "neutral.numeric",
+    "bindings": [
+      {"name":"Helen_ReadScale", "kind":"read-scalar", "target":"hud.scale"},
+      {"name":"Helen_ChangeFont", "kind":"submit", "target":"font.change"},
+      {"name":"Helen_Status", "kind":"status"},
+      {"name":"Helen_Close", "kind":"cancel"}
+    ]
+  },
+  "events": [
+    {
+      "id": 9, "name": "scale.change",
+      "inputs": [{ "minimum": 0, "maximum": 5, "integerOnly": true }],
+      "outputs": [{ "minimum": 1, "maximum": 8, "integerOnly": false }],
+      "target": { "kind": "scalar", "slot": "hud.scale", "minimum": 1, "maximum": 8 }
+    },
+    {
+      "id": 17, "name": "visual.change",
+      "inputs": [{ "minimum": 1, "maximum": 1, "integerOnly": true }, { "minimum": 0, "maximum": 1, "integerOnly": true }],
+      "outputs": [{ "minimum": 0, "maximum": 1, "integerOnly": true }, { "minimum": 0, "maximum": 1, "integerOnly": true }],
+      "target": {
+        "kind": "session-ini", "route": "preferences", "allowedMask": 1,
+        "fields": [{ "section": "Visual", "key": "Enabled", "minimum": 0, "maximum": 1, "format": "boolean" }]
+      }
+    },
+    {
+      "id": 23, "name": "font.change",
+      "inputs": [{ "minimum": 0, "maximum": 5, "integerOnly": true }],
+      "outputs": [{ "minimum": 5, "maximum": 10, "integerOnly": true }, { "minimum": 1, "maximum": 8, "integerOnly": false }],
+      "target": {
+        "kind": "persistent-ini-scalar", "setting": "hud.font", "slot": "hud.scale",
+        "minimum": 5, "maximum": 10, "scalarMinimum": 1, "scalarMaximum": 8
+      }
+    },
+    {
+      "id": 24, "name": "font.initialize",
+      "inputs": [{ "minimum": 0, "maximum": 1, "integerOnly": true }, { "minimum": 0, "maximum": 10, "integerOnly": true }],
+      "outputs": [{ "minimum": 1, "maximum": 8, "integerOnly": false }],
+      "target": { "kind": "scalar", "slot": "hud.scale", "minimum": 1, "maximum": 8 },
+      "initialize": { "kind": "persistent-ini", "setting": "hud.font" }
+    }
+  ]
+}

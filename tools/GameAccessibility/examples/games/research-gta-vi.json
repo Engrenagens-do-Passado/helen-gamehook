@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "gta-vi",
+  "title": "Grand Theft Auto VI",
+  "provenance": "documented",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://support.rockstargames.com/articles/5g5CmDTne3WcpK7nsWsMR8/grand-theft-auto-vi-accessibility-features"
+  ],
+  "features": {
+    "text.subtitles": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "Controle da exibição dos diálogos."
+    },
+    "text.closed_captions": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "Há controle de captions separado."
+    },
+    "audio.menu_narration": {
+      "status": "partial",
+      "implementation": "native",
+      "note": "A narração cobre a maioria dos menus. Há restrições de idioma."
+    }
+  }
+}

@@ -2,6 +2,8 @@
 
 #include <string>
 #include <utility>
+#include <memory>
+#include <vector>
 
 #include <HelenHook/HookDefinition.h>
 #include <HelenHook/PackAssetResolver.h>
@@ -47,5 +49,7 @@ namespace helen
 
         /** @brief Original hook declaration loaded from the owning build. */
         HookDefinition Definition;
+        /** @brief Immutable admitted bytes required for shared hooks; absent for ordinary independently loaded hook assets. */
+        std::shared_ptr<const std::vector<std::uint8_t>> SharedBlob;
     };
 }

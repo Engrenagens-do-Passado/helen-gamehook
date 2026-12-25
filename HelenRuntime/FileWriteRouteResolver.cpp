@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <set>
+#include <stdexcept>
 
 namespace {
 /**
@@ -50,11 +51,52 @@ bool IsWithinRoot(const std::filesystem::path &candidate, const std::filesystem:
     const auto first = relative.begin();
     return first == relative.end() || *first != "..";
 }
+/** @brief Rejects Windows filename aliases independently of manifest parsing; does not perform physical file admission. */
+bool IsUnambiguousFilePath(const std::filesystem::path &path) {
+    if (!IsSafeRelativePath(path) || path.native().size() > 512) { return false; }
+    for (const std::filesystem::path &component : path) {
+        std::wstring spelling = component.native();
+        if (spelling.back() == L'.' || spelling.back() == L' ' ||
+            spelling.find_first_of(L"<>\"|?*") != std::wstring::npos) { return false; }
+        for (wchar_t &character : spelling) {
+            if (character < 32) { return false; }
+            if (character >= L'A' && character <= L'Z') { character += L'a' - L'A'; }
+        }
+        const std::wstring stem = spelling.substr(0, spelling.find(L'.'));
+        if (stem == L"con" || stem == L"prn" || stem == L"aux" || stem == L"nul" || stem == L"clock$" ||
+            stem == L"conin$" || stem == L"conout$") { return false; }
+        if (stem.size() == 4 && (stem.starts_with(L"com") || stem.starts_with(L"lpt")) &&
+            ((stem[3] >= L'1' && stem[3] <= L'9') || stem[3] == L'\u00b9' || stem[3] == L'\u00b2' || stem[3] == L'\u00b3')) {
+            return false;
+        }
+    }
+    return true;
+}
 } // namespace
 
 namespace helen {
 FileWriteRouteResolver::FileWriteRouteResolver(std::filesystem::path game_root, std::filesystem::path documents_root)
     : game_root_(std::move(game_root)), documents_root_(std::move(documents_root)) {
+}
+
+std::filesystem::path FileWriteRouteResolver::ResolvePath(std::string_view logical_root,
+    const std::filesystem::path &relative_path) const {
+    if (logical_root != "game" && logical_root != "documents") {
+        throw std::invalid_argument("File candidate selected an unsupported root.");
+    }
+    if (!IsUnambiguousFilePath(relative_path)) {
+        throw std::invalid_argument("File candidate has an unsafe or ambiguous relative path.");
+    }
+    const std::filesystem::path root = (logical_root == "game" ? game_root_ : documents_root_).lexically_normal();
+    std::error_code error;
+    if (root.empty() || !root.is_absolute() || !std::filesystem::is_directory(root, error) || error) {
+        throw std::invalid_argument("Selected file root is missing or not an absolute directory.");
+    }
+    const std::filesystem::path candidate = (root / relative_path).lexically_normal();
+    if (!IsWithinRoot(candidate, root)) {
+        throw std::invalid_argument("File candidate escapes its selected root.");
+    }
+    return candidate;
 }
 
 bool FileWriteRouteResolver::TryResolve(const std::vector<FileWriteRouteDefinition> &definitions, std::vector<FileWriteRoute> &routes,

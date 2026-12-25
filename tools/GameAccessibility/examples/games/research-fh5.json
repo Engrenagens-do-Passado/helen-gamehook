@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "fh5",
+  "title": "Forza Horizon 5",
+  "provenance": "documented",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://support.forza.net/hc/en-us/articles/4409280058259-Forza-Horizon-5-Accessibility-Support"
+  ],
+  "features": {
+    "text.sign_language": {
+      "status": "partial",
+      "implementation": "native",
+      "note": "Há intérpretes de ASL e BSL em cenas cinematográficas."
+    }
+  }
+}

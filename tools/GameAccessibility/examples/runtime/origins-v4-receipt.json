@@ -1,0 +1,135 @@
+{
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "batman-arkham-origins",
+  "provenance": "observed",
+  "context": {
+    "mode": "single_player",
+    "language": "en",
+    "mods": [
+      "batman-origins-subtitles-v4"
+    ],
+    "platform": "windows",
+    "build": "steam-243683"
+  },
+  "phase": "applied",
+  "ready": true,
+  "settings": {
+    "origins.colors": 1,
+    "origins.names": 1,
+    "origins.captionLanguage": 1,
+    "origins.background": 3,
+    "origins.size": 2
+  },
+  "results": {
+    "text.speaker_colors": {
+      "priority": "preferred",
+      "requested": true,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Diálogos reconhecidos pelo painel. O jogo precisa enviar as legendas nativas em inglês.",
+      "sources": [
+        "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+        "repo:games/HelenBatmanOrigins/stage_origins.py"
+      ],
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "target": "origins.colors",
+      "native": 1,
+      "matched": true
+    },
+    "text.speaker_names": {
+      "priority": "required",
+      "requested": true,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Diálogos reconhecidos pelo painel. O jogo precisa enviar as legendas nativas em inglês.",
+      "sources": [
+        "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+        "repo:games/HelenBatmanOrigins/stage_origins.py"
+      ],
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "target": "origins.names",
+      "native": 1,
+      "matched": true
+    },
+    "text.subtitle_language": {
+      "priority": "preferred",
+      "requested": "pt-BR",
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Diálogos reconhecidos pelo painel. O jogo precisa enviar as legendas nativas em inglês.",
+      "sources": [
+        "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+        "repo:games/HelenBatmanOrigins/stage_origins.py"
+      ],
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "target": "origins.captionLanguage",
+      "native": 1,
+      "matched": "pt-BR"
+    },
+    "text.subtitle_opacity": {
+      "priority": "preferred",
+      "requested": 0.75,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Diálogos reconhecidos pelo painel. O jogo precisa enviar as legendas nativas em inglês.",
+      "sources": [
+        "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+        "repo:games/HelenBatmanOrigins/stage_origins.py"
+      ],
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "target": "origins.background",
+      "native": 3,
+      "matched": 0.75
+    },
+    "text.subtitle_size": {
+      "priority": "optional",
+      "requested": "large",
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Diálogos reconhecidos pelo painel. O jogo precisa enviar as legendas nativas em inglês.",
+      "sources": [
+        "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+        "repo:games/HelenBatmanOrigins/stage_origins.py"
+      ],
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "target": "origins.size",
+      "native": 2,
+      "matched": "large"
+    },
+    "text.subtitles": {
+      "priority": "preferred",
+      "requested": true,
+      "support": "supported",
+      "outcome": "unknown",
+      "reason": "no-semantic-mapping",
+      "implementation": "native",
+      "note": "Ative as legendas do jogo para o HUD enviar as falas. O mod não controla essa opção.",
+      "sources": [
+        "repo:games/HelenBatmanOrigins/OriginsCaptions.cpp",
+        "repo:games/HelenBatmanOrigins/README.md",
+        "repo:output/origins-243683/blackgate-pt-br.log"
+      ]
+    }
+  }
+}

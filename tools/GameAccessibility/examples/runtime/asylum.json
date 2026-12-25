@@ -1,0 +1,139 @@
+{
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "batman-arkham-asylum",
+  "provenance": "observed",
+  "context": {
+    "mods": [
+      "batman-aa-live-subtitles"
+    ],
+    "language": "en",
+    "platform": "windows",
+    "build": "steam-goty-1.0"
+  },
+  "phase": "planned",
+  "ready": true,
+  "settings": {
+    "caption.colors": 1,
+    "caption.names": 1,
+    "caption.background": 3,
+    "subtitle.change": 2,
+    "caption.enabled": 1
+  },
+  "results": {
+    "text.speaker_colors": {
+      "priority": "preferred",
+      "requested": true,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "confidence": "high",
+      "adjustableDuringGameplay": true,
+      "sources": [
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/profile-template.json",
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/AsylumCaptionAdapter.cpp",
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/Test-Handler.js",
+        "repo:docs/accessible-captions.md"
+      ],
+      "target": "caption.colors",
+      "native": 1,
+      "matched": true
+    },
+    "text.speaker_names": {
+      "priority": "required",
+      "requested": true,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Exibe o nome quando há uma identificação confiável.",
+      "confidence": "high",
+      "adjustableDuringGameplay": true,
+      "sources": [
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/profile-template.json",
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/AsylumCaptionAdapter.cpp",
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/Test-Handler.js",
+        "repo:docs/accessible-captions.md"
+      ],
+      "target": "caption.names",
+      "native": 1,
+      "matched": true
+    },
+    "text.subtitle_language": {
+      "priority": "preferred",
+      "requested": "pt-BR",
+      "support": "partial",
+      "outcome": "incompatible",
+      "reason": "fixed-value",
+      "implementation": "mod",
+      "note": "O catálogo desta cópia só foi testado em inglês.",
+      "confidence": "high",
+      "sources": [
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/profile-template.json",
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/AsylumCaptionAdapter.cpp",
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/Test-Handler.js",
+        "repo:docs/accessible-captions.md"
+      ]
+    },
+    "text.subtitle_opacity": {
+      "priority": "preferred",
+      "requested": 0.75,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "confidence": "high",
+      "adjustableDuringGameplay": true,
+      "sources": [
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/profile-template.json",
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/AsylumCaptionAdapter.cpp",
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/Test-Handler.js",
+        "repo:docs/accessible-captions.md"
+      ],
+      "target": "caption.background",
+      "native": 3,
+      "matched": 0.75
+    },
+    "text.subtitle_size": {
+      "priority": "optional",
+      "requested": "large",
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Índice do evento 23. O handler resolve o INI e a escala.",
+      "confidence": "high",
+      "adjustableDuringGameplay": true,
+      "sources": [
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/profile-template.json",
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/AsylumCaptionAdapter.cpp",
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/Test-Handler.js",
+        "repo:docs/accessible-captions.md"
+      ],
+      "target": "subtitle.change",
+      "native": 2,
+      "matched": "large"
+    },
+    "text.subtitles": {
+      "priority": "preferred",
+      "requested": true,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Ativa o painel do mod, sem alterar a preferência nativa.",
+      "confidence": "high",
+      "adjustableDuringGameplay": true,
+      "sources": [
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/profile-template.json",
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/AsylumCaptionAdapter.cpp",
+        "repo:games/HelenBatmanAA/scripts/live-subtitles/Test-Handler.js",
+        "repo:docs/accessible-captions.md"
+      ],
+      "target": "caption.enabled",
+      "native": 1,
+      "matched": true
+    }
+  }
+}

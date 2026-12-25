@@ -21,6 +21,9 @@ namespace helen
      *
      * Task 2 supports only declared float32 slots. Slots must be registered before they can be written, which keeps
      * declarative command execution aligned with pack validation and prevents accidental runtime state creation.
+     * Register slots before publishing any consumers; registration and destruction are not concurrent operations.
+     * Once registration is finished, numeric APIs use lock-free atomic access to stable float32 storage. Snapshots
+     * are per-slot observations, not an atomic multi-slot transaction; rollback requires exclusive logical ownership.
      */
     class RuntimeValueStore
     {
@@ -60,6 +63,16 @@ namespace helen
         bool SetDouble(const std::string& name, double value);
 
         /**
+         * @brief Publishes a value only if the named slot still contains the exact supplied float32 baseline.
+         * @param name Host-selected declared slot; callers must independently authorize the target and proposal bounds.
+         * @param expected Exact double representation of a previously read float32 value; lossy baselines are refused.
+         * @param value Finite in-range replacement, narrowed to float32 using the same rules as SetDouble.
+         * @return True for one successful atomic comparison/write; false for invalid input, missing slot or stale state.
+         * Makes one attempt without waiting or retrying. Equality compares float32 representations, including signed zero.
+         */
+        bool CompareExchangeDouble(const std::string& name, double expected, double value);
+
+        /**
          * @brief Returns the current numeric value for one declared runtime slot.
          * @param name Runtime slot identifier to query.
          * @return Stored numeric value converted to double when the slot exists; otherwise no value.
@@ -70,6 +83,8 @@ namespace helen
          * @brief Returns a writable address for one declared runtime slot so mutating native consumers can bind directly to storage.
          * @param name Runtime slot identifier whose backing storage address should be returned.
          * @return Writable address of the slot storage when the slot exists; otherwise no value.
+         * Raw concurrent C++ accesses must use atomic_ref<float>. Native code must use aligned float32 accesses;
+         * a plain C++ dereference concurrent with a writer is not supported. The store must outlive all bound hooks.
          */
         std::optional<void*> TryGetAddress(const std::string& name);
 
@@ -77,6 +92,7 @@ namespace helen
          * @brief Returns a read-only address for one declared runtime slot so const observers can inspect storage safely.
          * @param name Runtime slot identifier whose backing storage address should be returned.
          * @return Read-only address of the slot storage when the slot exists; otherwise no value.
+         * Plain C++ dereferences are only valid without concurrent writers; use TryGetDouble for concurrent reads.
          */
         std::optional<const void*> TryGetAddress(const std::string& name) const;
 

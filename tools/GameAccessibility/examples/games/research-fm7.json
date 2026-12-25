@@ -1,0 +1,19 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "fm7",
+  "title": "Forza Motorsport 7",
+  "provenance": "documented",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://support.forza.net/hc/en-us/articles/46524317374611-FM7-Accessibility-Support"
+  ],
+  "features": {
+    "text.subtitles": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "A legenda pode ser ligada e desligada."
+    }
+  }
+}

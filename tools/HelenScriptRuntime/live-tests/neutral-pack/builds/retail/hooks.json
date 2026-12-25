@@ -1,0 +1,4 @@
+{
+  "runtimeSlots": [{ "id": "hud.scale", "type": "float32", "initialValue": 1 }],
+  "hooks": []
+}

@@ -8,15 +8,10 @@
  */
 void RunActivePackSetBuilderTests();
 
-/**
- * @brief Runs the Batman supported display-mode catalog coverage.
- */
-void RunBatmanDisplayModeServiceTests();
+/** @brief Exercises the shared caption renderer without opening a game or a window. */
+void RunCaptionRendererTests();
 
-/**
- * @brief Runs Batman dynamic display-provider sequence isolation tests.
- */
-void RunBatmanDisplayModeResponseProviderTests();
+
 
 /**
  * @brief Runs the build runtime coordinator coverage for startup commands and state-observer driven command dispatch.
@@ -41,7 +36,9 @@ void RunBuildHookInstallerTests();
 /**
  * @brief Runs the command executor test coverage for declarative config-backed commands.
  */
-void RunCommandExecutorTests();
+void RunGenericCommandExecutorTests();
+/** @brief Rejects unbound required providers before native startup or carrier mutation. */
+void RunGenericProviderAdmissionTests();
 
 /**
  * @brief Runs the command dispatcher test coverage for integer config storage and persistence.
@@ -179,26 +176,8 @@ void RunWindowBehaviorConfigTests();
  */
 void RunWindowBehaviorHookSetTests();
 
-/** @brief Runs read-only graphics snapshot coverage against real temporary launcher INIs. */
-void RunBatmanGraphicsSnapshotTests();
 
-/** @brief Runs final process-lockout checks; no graphics writes may follow this suite. */
-void RunBatmanGraphicsIntegrityFailureTests();
 
-/** @brief Runs real Batman persistence and target-specific session synchronization coverage. */
-void RunBatmanGraphicsPersistenceTests();
-/** @brief Runs the fresh child scenario that proves original commit plus failed overlay synchronization reports code 4. */
-void RunBatmanGraphicsPartialSyncFailureChild();
-/** @brief Launches the fresh child scenario for process-global partial-sync lockout coverage. */
-void RunBatmanGraphicsPartialSyncFailureChildProcess();
-/** @brief Runs the fresh child scenario where a failed publication is fully recovered and synchronized. */
-void RunBatmanGraphicsRecoveredFailureSyncChild();
-/** @brief Launches the fresh child scenario for recovered-failure synchronization coverage. */
-void RunBatmanGraphicsRecoveredFailureSyncChildProcess();
-/** @brief Runs the fresh child scenario where original save and session synchronization both fail. */
-void RunBatmanGraphicsFailedSaveSyncFailureChild();
-/** @brief Launches the fresh child scenario for failed-save synchronization coverage. */
-void RunBatmanGraphicsFailedSaveSyncFailureChildProcess();
 
 /** @brief Runs native tests with console-only failure reporting and no Windows crash dialogs. */
 int wmain(int argc, wchar_t** argv)
@@ -212,39 +191,16 @@ int wmain(int argc, wchar_t** argv)
             std::cout << "FILE_ROUTING_HOOK_CHILD_PASS\n";
             return 0;
         }
-        if (argc > 1 && std::wstring_view(argv[1]) == L"--batman-partial-sync-child")
-        {
-            RunBatmanGraphicsPartialSyncFailureChild();
-            std::cout << "BATMAN_PARTIAL_SYNC_CHILD_PASS\n";
-            return 0;
-        }
-        if (argc > 1 && std::wstring_view(argv[1]) == L"--batman-recovered-sync-child")
-        {
-            RunBatmanGraphicsRecoveredFailureSyncChild();
-            std::cout << "BATMAN_RECOVERED_SYNC_CHILD_PASS\n";
-            return 0;
-        }
-        if (argc > 1 && std::wstring_view(argv[1]) == L"--batman-failed-save-sync-child")
-        {
-            RunBatmanGraphicsFailedSaveSyncFailureChild();
-            std::cout << "BATMAN_FAILED_SAVE_SYNC_CHILD_PASS\n";
-            return 0;
-        }
 
-        RunBatmanGraphicsSnapshotTests();
-        RunBatmanGraphicsPersistenceTests();
-        RunBatmanGraphicsPartialSyncFailureChildProcess();
-        RunBatmanGraphicsRecoveredFailureSyncChildProcess();
-        RunBatmanGraphicsFailedSaveSyncFailureChildProcess();
         RunActivePackSetBuilderTests();
-        RunBatmanDisplayModeServiceTests();
-        RunBatmanDisplayModeResponseProviderTests();
+        RunCaptionRendererTests();
         RunBuildHookInstallerTests();
         RunRuntimeLayoutTests();
         RunJsonConfigStoreTests();
         RunCommandDispatcherTests();
         RunRuntimeValueStoreTests();
-        RunCommandExecutorTests();
+        RunGenericCommandExecutorTests();
+        RunGenericProviderAdmissionTests();
         RunBuildRuntimeCoordinatorTests();
         RunExternalBindingServiceTests();
         RunHelenGameHookExportTests();
@@ -274,7 +230,6 @@ int wmain(int argc, wchar_t** argv)
         RunDebugTraceServiceTests();
         RunWindowBehaviorConfigTests();
         RunWindowBehaviorHookSetTests();
-        RunBatmanGraphicsIntegrityFailureTests();
         std::cout << "PASS\n";
         return 0;
     }

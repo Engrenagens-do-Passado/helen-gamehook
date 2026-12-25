@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "tlou-ii",
+  "title": "The Last of Us Part II",
+  "provenance": "documented",
+  "reviewedAt": "2026-12-23",
+  "sources": [
+    "https://www.playstation.com/en-us/games/the-last-of-us-part-ii/accessibility/"
+  ],
+  "features": {
+    "text.speaker_names": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "O jogador pode exibir o nome de quem fala."
+    },
+    "text.subtitle_background": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "É possível usar fundo escuro nas legendas."
+    },
+    "text.subtitle_size": {
+      "status": "supported",
+      "implementation": "native",
+      "note": "Tamanho de legenda ajustável."
+    }
+  }
+}

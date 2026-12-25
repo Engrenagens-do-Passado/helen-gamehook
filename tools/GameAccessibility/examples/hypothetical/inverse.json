@@ -1,0 +1,39 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "reviewedAt": "2026-12-23",
+  "provenance": "hypothetical",
+  "title": "Demonstração · inverse",
+  "gameId": "demo-inverse",
+  "features": {
+    "camera.shake": {
+      "status": "supported",
+      "implementation": "native",
+      "target": "CameraShake",
+      "configuration": {
+        "type": "integer",
+        "min": 0,
+        "max": 100,
+        "step": 1
+      },
+      "mapping": {
+        "kind": "piecewise",
+        "points": [
+          {
+            "intent": 0,
+            "native": 100
+          },
+          {
+            "intent": 0.5,
+            "native": 80
+          },
+          {
+            "intent": 1,
+            "native": 0
+          }
+        ]
+      }
+    }
+  }
+}

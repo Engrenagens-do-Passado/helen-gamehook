@@ -6,9 +6,40 @@
 #include <stdexcept>
 #include "NativeHandle.h"
 #include <system_error>
+#include <memory>
+#include <type_traits>
 namespace helen::sandbox::tests {
+    DWORD NativeHostileProbe::RunPreparedNetwork(const std::wstring& descriptor) {
+        const size_t split=descriptor.find(L'|',5);
+        if (!descriptor.starts_with(L"live|") || split==std::wstring::npos || split==5) {
+            throw std::invalid_argument("Prepared network descriptor invalid");
+        }
+        const std::wstring process=descriptor.substr(5,split-5);
+        size_t consumed=0;
+        const unsigned long processId=std::stoul(process,&consumed);
+        if (processId==0 || consumed!=process.size() || process.find_first_not_of(L"0123456789")!=std::wstring::npos) {
+            throw std::invalid_argument("Prepared network supervisor identity invalid");
+        }
+        const std::wstring prefix=L"\\\\.\\pipe\\HelenHookProof-prepared-";
+        const std::wstring endpoint=descriptor.substr(split+1);
+        if (!endpoint.starts_with(prefix)) { throw std::invalid_argument("Prepared network fixture endpoint invalid"); }
+        const std::wstring mode=endpoint.substr(prefix.size());
+        if (mode==L"native-socket" || mode==L"native-socket-ipv-six" ||
+            mode==L"native-socket-udp" || mode==L"native-socket-udp-six") { return Run(mode,L""); }
+        if (mode.starts_with(L"network-")) { return Run(L"network",mode.substr(8)); }
+        throw std::invalid_argument("Unknown prepared network fixture");
+    }
+    DWORD NativeHostileProbe::ReadWinsockCatalog() {
+        HKEY opened=nullptr;
+        const LSTATUS status=RegOpenKeyExW(HKEY_LOCAL_MACHINE,
+            L"SYSTEM\\CurrentControlSet\\Services\\WinSock2\\Parameters",0,KEY_READ,&opened);
+        if (status!=ERROR_SUCCESS) { return static_cast<DWORD>(status); }
+        const std::unique_ptr<std::remove_pointer_t<HKEY>,decltype(&RegCloseKey)> key(opened,&RegCloseKey);
+        return ERROR_SUCCESS;
+    }
     DWORD NativeHostileProbe::Run(const std::wstring& mode,const std::wstring& target) {
         if (mode==L"cpu-burn") { return NativeCpuProbe::Run(); }
+        else if (mode==L"winsock-catalog-read") { return ReadWinsockCatalog(); }
         else if (mode==L"native-socket") { return NativeSocketProbe::Open(false,false); }
         else if (mode==L"native-socket-ipv-six") { return NativeSocketProbe::Open(true,false); }
         else if (mode==L"native-socket-udp") { return NativeSocketProbe::Open(false,true); }
@@ -51,10 +82,11 @@ namespace helen::sandbox::tests {
             if (!allocation) { return GetLastError(); }
             if (!VirtualFree(allocation,0,MEM_RELEASE)) { throw std::runtime_error("Memory control cleanup failed"); }
             return ERROR_SUCCESS;
-        } else if (mode==L"network") {
+        } else if (mode==L"network" || mode==L"network-call-trace") {
             size_t consumed=0;
             const unsigned long port=std::stoul(target,&consumed);
             if (port==0 || port>65535 || consumed!=target.size()) { throw std::invalid_argument("Invalid loopback probe port"); }
+            if (mode==L"network-call-trace") { OutputDebugStringA("HELEN_WINSOCK_TRACE_READY"); }
             WinsockScope runtime;
             SocketHandle client(socket(AF_INET,SOCK_STREAM,IPPROTO_TCP));
             if (client.Get()==INVALID_SOCKET) { throw std::system_error(WSAGetLastError(),std::system_category(),"Network socket creation"); }

@@ -1,0 +1,32 @@
+{
+  "$schema": "../../schemas/manifest.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "reviewedAt": "2026-12-23",
+  "provenance": "hypothetical",
+  "title": "Demonstração · switch",
+  "gameId": "demo-switch",
+  "features": {
+    "camera.shake": {
+      "status": "supported",
+      "implementation": "native",
+      "target": "CameraShake",
+      "configuration": {
+        "type": "boolean"
+      },
+      "mapping": {
+        "kind": "table",
+        "points": [
+          {
+            "intent": 0,
+            "native": false
+          },
+          {
+            "intent": 1,
+            "native": true
+          }
+        ]
+      }
+    }
+  }
+}

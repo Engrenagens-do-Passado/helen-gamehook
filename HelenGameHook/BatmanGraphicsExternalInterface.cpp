@@ -119,7 +119,10 @@ namespace helen {
                 result.Payload[0] = 1;
                 result.Type = 2;
             } else if (numeric.has_value()) {
-                BatmanGraphicsPrimitiveCodec::WriteNumber(result, *numeric);
+                if (!BatmanGraphicsPrimitiveCodec::WriteNumber(result, *numeric)) {
+                    Logf(L"[graphics-direct] %hs rejected: numeric return storage is not an empty/numeric primitive.", name);
+                    return true;
+                }
             }
             if (result.Type == 0) {
                 Logf(L"[graphics-direct] %hs rejected or value unavailable.", name);

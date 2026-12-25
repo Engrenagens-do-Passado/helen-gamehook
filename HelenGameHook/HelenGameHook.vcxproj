@@ -91,7 +91,8 @@
   </ItemDefinitionGroup>
   <ItemGroup Condition="'$(HelenStartupScripts)'=='true'">
     <ClInclude Include="StartupScriptRuntime.h" />
-    <ClCompile Include="StartupScriptRuntime.cpp" />
+    <ClCompile Include="StartupScriptRuntime.cpp" Condition="'$(HelenProtonWorker)'!='true'" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\ScriptAssetReader.cpp" />
     <ClCompile Include="..\tools\HelenScriptRuntime\PreparedScalarHost.cpp" />
     <ClCompile Include="..\tools\HelenScriptRuntime\PreparedWorkerLauncher.cpp" />
     <ClCompile Include="..\tools\HelenScriptRuntime\PinnedWorkerImage.cpp" />
@@ -114,11 +115,74 @@
   <ItemGroup>
     <ClCompile Include="HelenGameHook.cpp" />
     <ClCompile Include="EntryBootstrapRuntime.cpp" Condition="'$(HelenStartupScripts)'=='true'" />
-    <ClCompile Include="BatmanGraphicsPrimitiveCodec.cpp" />
-    <ClCompile Include="BatmanGraphicsExternalInterface.cpp" />
-    <ClCompile Include="BatmanGraphicsRuntime.cpp" />
-    <ClCompile Include="BatmanGraphicsRuntimeContext.cpp" />
   </ItemGroup>
+  <Target Name="RequireProtonLiveHost" BeforeTargets="PrepareForBuild" Condition="'$(HelenProtonWorker)'=='true' and '$(HelenLiveScripts)'!='true'">
+    <Error Text="HelenProtonWorker requires HelenLiveScripts=true." />
+  </Target>
+  <ItemDefinitionGroup Condition="'$(HelenProtonWorker)'=='true'">
+    <ClCompile>
+      <PreprocessorDefinitions>HELEN_PROTON_WORKER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup Condition="'$(HelenProtonWorker)'=='true'">
+    <ClCompile Include="..\tools\HelenScriptRuntime\ProtonChannel.cpp" />
+  </ItemGroup>
+  <Target Name="RequireLiveStartupHost" BeforeTargets="PrepareForBuild" Condition="'$(HelenLiveScripts)'=='true' and '$(HelenStartupScripts)'!='true'">
+    <Error Text="HelenLiveScripts requires HelenStartupScripts=true for the trusted entry handoff and prepared transport." />
+  </Target>
+  <ItemDefinitionGroup Condition="'$(HelenLiveScripts)'=='true'">
+    <ClCompile>
+      <PreprocessorDefinitions>HELEN_ENABLE_SCRIPT_LIVE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup Condition="'$(HelenLiveScripts)'=='true'">
+    <ClCompile Include="LiveScriptRuntime.cpp" />
+    <ClCompile Include="..\games\HelenBatmanAA\scripts\live-subtitles\AsylumMovieCaptions.cpp" />
+    <ClCompile Include="..\games\HelenBatmanOrigins\OriginsCaptions.cpp" />
+    <ClCompile Include="..\games\HelenBatmanCity\CityCaptionPreview.cpp" />
+    <ClCompile Include="..\games\HelenBatmanAA\scripts\live-subtitles\AsylumCaptionAdapter.cpp" />
+    <ClCompile Include="LiveScriptExports.cpp" />
+    <ClCompile Include="NumericMenuExternalInterface.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\PreparedLivePack.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\BoundLivePack.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\SessionRouteAdmission.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\ApprovedOwnerTransaction.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\OwnerThreadMessage.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\VerifiedOwnerOperation.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\OwnerThreadHandoff.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\OwnerThreadProposalTarget.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\PreparedLiveHost.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveWorkerSupervisor.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\NativeEventMailbox.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\NativeEventPacket.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveProposalRouter.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveScalarTarget.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveIniTarget.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\IniNumericBinding.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveScriptProfile.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveMenuBinding.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveMenuProfile.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveProfileReader.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveEventProfile.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveScalarGrant.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveIniGrant.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LivePersistentScalarGrant.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveOwnerGrant.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LivePersistentInput.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LivePersistentScalarTarget.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\PersistentIniSetting.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\PersistentIniWriter.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\PersistentIniWrite.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\PersistentRecoveryRecord.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\PersistentSettingAdmission.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\PersistentScalarInitialization.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveEventCodec.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveControlCodec.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveEventContract.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveEventSession.cpp" />
+    <ClCompile Include="..\tools\HelenScriptRuntime\LiveNumberConstraint.cpp" />
+  </ItemGroup>
+  <Import Project="..\tools\HelenScriptRuntime\GraphicsRuntime.targets" Condition="'$(HelenLiveScripts)'=='true'" />
   <ItemGroup>
     <None Include="HelenGameHook.def" />
   </ItemGroup>
@@ -129,12 +193,6 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\include\HelenHook\BatmanGraphicsConfigService.h" />
-    <ClInclude Include="BatmanGraphicsPrimitiveResult.h" />
-    <ClInclude Include="BatmanGraphicsPrimitiveCodec.h" />
-    <ClInclude Include="BatmanGraphicsExternalInterface.h" />
-    <ClInclude Include="BatmanGraphicsRuntime.h" />
-    <ClInclude Include="BatmanGraphicsRuntimeContext.h" />
     <ClInclude Include="..\include\HelenHook\BuildHookInstaller.h" />
     <ClInclude Include="..\include\HelenHook\CommandDispatcher.h" />
     <ClInclude Include="..\include\HelenHook\CommandExecutor.h" />

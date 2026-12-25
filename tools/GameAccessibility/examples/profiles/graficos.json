@@ -1,0 +1,13 @@
+{
+  "$schema": "../../schemas/preferences.schema.json",
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "preferences": {
+    "graphics.in_game_menu": {
+      "priority": "required",
+      "value": true
+    },
+    "graphics.apply_without_restart": true,
+    "graphics.screenshot_comparison": true
+  }
+}

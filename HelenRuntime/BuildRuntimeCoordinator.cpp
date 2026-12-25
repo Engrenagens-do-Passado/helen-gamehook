@@ -5,6 +5,7 @@
 #include <HelenHook/Log.h>
 #include <HelenHook/MemoryStateObserverService.h>
 #include <HelenHook/MemoryStateObserverUpdate.h>
+#include <stdexcept>
 
 namespace helen
 {
@@ -18,6 +19,11 @@ namespace helen
         , command_dispatcher_(command_dispatcher)
         , command_executor_(command_executor)
     {
+        for (const MemoryStateObserverDefinition& observer : state_observers) {
+            if (observer.DynamicResponseProviderId.has_value() && !dynamic_response_callback) {
+                throw std::invalid_argument("A declared dynamic observer requires an explicitly bound response provider");
+            }
+        }
         if (!state_observers.empty())
         {
             observer_service_ = std::make_unique<MemoryStateObserverService>(

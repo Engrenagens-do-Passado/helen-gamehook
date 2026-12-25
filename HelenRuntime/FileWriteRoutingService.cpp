@@ -4,6 +4,8 @@
 #include <HelenHook/FileWriteRoutingPendingRoute.h>
 #include <HelenHook/FileWriteRoutingTransaction.h>
 #include <HelenHook/Log.h>
+#include <HelenHook/StagedFileCopy.h>
+#include <HelenHook/IniValueEdit.h>
 
 #include <algorithm>
 #include <cwctype>
@@ -16,6 +18,45 @@
 #include <vector>
 
 namespace {
+/** @brief Reads one bounded committed INI value through the native profile API and checks exact text without a fabricated default. */
+bool HasIniEdit(const std::filesystem::path& path, const helen::IniValueEdit& edit) {
+    wchar_t value[128];
+    const DWORD count = GetPrivateProfileStringW(edit.Section.c_str(), edit.Key.c_str(), L"", value, 128, path.c_str());
+    return count != 0 && count < 127 && edit.Value == value;
+}
+
+/** @brief Stages selected committed assignments against the existing overlay, preserving unrelated settings; caller retains the route lock and latches any failure. */
+bool SynchronizeIniSelection(const std::filesystem::path& original, const std::filesystem::path& overlay,
+    std::span<const helen::IniValueEdit> edits, DWORD& error) {
+    try {
+        for (const auto& edit : edits) {
+            if (!HasIniEdit(original, edit)) { error = ERROR_REVISION_MISMATCH; return false; }
+        }
+        helen::StagedFileCopy staged(overlay);
+        for (const auto& edit : edits) {
+            if (!WritePrivateProfileStringW(edit.Section.c_str(), edit.Key.c_str(), edit.Value.c_str(), staged.GetPath().c_str())) {
+                error = GetLastError(); return false;
+            }
+        }
+        // Flushing a profile cache does not return a write-success Boolean; verify actual values before replacement.
+        (void)WritePrivateProfileStringW(nullptr, nullptr, nullptr, staged.GetPath().c_str());
+        for (const auto& edit : edits) {
+            if (!HasIniEdit(original, edit) || !HasIniEdit(staged.GetPath(), edit)) { error = ERROR_REVISION_MISMATCH; return false; }
+        }
+        // This helper precedes the native export wrappers below; resolve replacement directly to avoid routed IAT recursion.
+        const HMODULE kernel = GetModuleHandleW(L"kernel32.dll");
+        const auto replace = reinterpret_cast<decltype(&ReplaceFileW)>(GetProcAddress(kernel, "ReplaceFileW"));
+        if (!replace) { error = ERROR_PROC_NOT_FOUND; return false; }
+        if (!replace(overlay.c_str(), staged.GetPath().c_str(), nullptr, 0, nullptr, nullptr)) { error = GetLastError(); return false; }
+        (void)WritePrivateProfileStringW(nullptr, nullptr, nullptr, overlay.c_str());
+        for (const auto& edit : edits) {
+            if (!HasIniEdit(original, edit) || !HasIniEdit(overlay, edit)) { error = ERROR_REVISION_MISMATCH; return false; }
+        }
+        staged.Close();
+        error = ERROR_SUCCESS;
+        return true;
+    } catch (const std::exception&) { error = ERROR_WRITE_FAULT; return false; }
+}
 /**
  * @brief Resolves one kernel32 export so routing internals bypass the executable's patched IAT.
  * @tparam T Exact native function pointer type.
@@ -1185,7 +1226,8 @@ std::unique_ptr<FileWriteRoutingTransaction> FileWriteRoutingService::BeginTrust
     return std::unique_ptr<FileWriteRoutingTransaction>(new FileWriteRoutingTransaction(*this, std::move(route_keys), std::move(lock)));
 }
 
-bool FileWriteRoutingService::SynchronizeRoutes(const std::vector<std::wstring> &route_keys, DWORD &error) {
+bool FileWriteRoutingService::SynchronizeRoutes(const std::vector<std::wstring> &route_keys, DWORD &error,
+    std::span<const IniValueEdit> edits) {
     for (const std::wstring &route_key : route_keys) {
         const auto route = routes_.find(route_key);
         const auto overlay = overlay_paths_.find(route_key);
@@ -1214,8 +1256,18 @@ bool FileWriteRoutingService::SynchronizeRoutes(const std::vector<std::wstring> 
             return false;
         }
 
-        if (!CallNativeCopyFileW(route->second.OriginalPath.wstring().c_str(), overlay->second.wstring().c_str(), FALSE)) {
-            error = GetLastError();
+        bool synchronized = false;
+        if (edits.empty()) {
+            synchronized = CallNativeCopyFileW(route->second.OriginalPath.wstring().c_str(), overlay->second.wstring().c_str(), FALSE) != FALSE;
+            if (!synchronized) { error = GetLastError(); }
+        } else {
+            InspectedPath overlay_inspection;
+            if (!InspectExistingPath(overlay->second.wstring(), overlay_inspection, error) || overlay_inspection.HasReparseComponent ||
+                !overlay_inspection.IsRegularFile || overlay_inspection.NumberOfLinks != 1 || overlay_inspection.Identity == inspection.Identity) {
+                error = error == ERROR_SUCCESS ? ERROR_INVALID_DATA : error;
+            } else { synchronized = SynchronizeIniSelection(route->second.OriginalPath, overlay->second, edits, error); }
+        }
+        if (!synchronized) {
             LatchRoutesFailed(route_keys);
             return false;
         }

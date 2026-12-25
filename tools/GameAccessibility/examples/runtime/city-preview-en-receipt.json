@@ -1,0 +1,134 @@
+{
+  "schemaVersion": "0.3.0",
+  "registryVersion": "0.4.0",
+  "gameId": "batman-arkham-city",
+  "provenance": "observed",
+  "context": {
+    "mode": "caption_preview",
+    "mods": [
+      "batman-city-caption-preview"
+    ],
+    "platform": "windows",
+    "build": "steam-3718300"
+  },
+  "phase": "applied",
+  "ready": true,
+  "settings": {
+    "city.colors": 0,
+    "city.names": 1,
+    "city.captionLanguage": 2,
+    "city.background": 4,
+    "city.size": 3
+  },
+  "results": {
+    "text.speaker_colors": {
+      "priority": "preferred",
+      "requested": false,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Somente a amostra visual da prévia do City.",
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "sources": [
+        "repo:games/HelenBatmanCity/CityCaptionPreview.cpp",
+        "repo:games/HelenBatmanCity/stage_preview.py"
+      ],
+      "target": "city.colors",
+      "native": 0,
+      "matched": false
+    },
+    "text.speaker_names": {
+      "priority": "preferred",
+      "requested": true,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Somente a amostra visual da prévia do City.",
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "sources": [
+        "repo:games/HelenBatmanCity/CityCaptionPreview.cpp",
+        "repo:games/HelenBatmanCity/stage_preview.py"
+      ],
+      "target": "city.names",
+      "native": 1,
+      "matched": true
+    },
+    "text.subtitle_language": {
+      "priority": "required",
+      "requested": "en",
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Somente a amostra visual da prévia do City.",
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "sources": [
+        "repo:games/HelenBatmanCity/CityCaptionPreview.cpp",
+        "repo:games/HelenBatmanCity/stage_preview.py"
+      ],
+      "target": "city.captionLanguage",
+      "native": 2,
+      "matched": "en"
+    },
+    "text.subtitle_opacity": {
+      "priority": "preferred",
+      "requested": 1,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Somente a amostra visual da prévia do City.",
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "sources": [
+        "repo:games/HelenBatmanCity/CityCaptionPreview.cpp",
+        "repo:games/HelenBatmanCity/stage_preview.py"
+      ],
+      "target": "city.background",
+      "native": 4,
+      "matched": 1
+    },
+    "text.subtitle_size": {
+      "priority": "preferred",
+      "requested": "x_large",
+      "support": "supported",
+      "outcome": "met",
+      "reason": "exact",
+      "implementation": "mod",
+      "note": "Somente a amostra visual da prévia do City.",
+      "confidence": "high",
+      "requiresRestart": true,
+      "adjustableDuringGameplay": false,
+      "sources": [
+        "repo:games/HelenBatmanCity/CityCaptionPreview.cpp",
+        "repo:games/HelenBatmanCity/stage_preview.py"
+      ],
+      "target": "city.size",
+      "native": 3,
+      "matched": "x_large"
+    },
+    "text.subtitles": {
+      "priority": "preferred",
+      "requested": true,
+      "support": "supported",
+      "outcome": "met",
+      "reason": "fixed-value",
+      "implementation": "mod",
+      "note": "Uma fala de teste explícita, sem sincronização com a campanha.",
+      "sources": [
+        "repo:games/HelenBatmanCity/CityCaptionPreview.cpp",
+        "repo:games/HelenBatmanCity/stage_preview.py"
+      ],
+      "matched": true
+    }
+  }
+}

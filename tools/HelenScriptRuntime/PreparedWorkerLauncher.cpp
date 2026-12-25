@@ -15,9 +15,10 @@ using sandbox::WorkerTokenPolicy;
 WorkerProcess PreparedWorkerLauncher::Launch(const PinnedWorkerImage& approvedImage, PSID container, const std::wstring& argument) {
         WorkerTokenPolicy::RequireUnelevatedHost();
         if (!container || !IsValidSid(container) || argument.size() > 256 ||
-            !argument.starts_with(L"scalar|" + std::to_wstring(GetCurrentProcessId()) + L"|\\\\.\\pipe\\HelenHookProof-") ||
+            (!argument.starts_with(L"scalar|" + std::to_wstring(GetCurrentProcessId()) + L"|\\\\.\\pipe\\HelenHookProof-") &&
+             !argument.starts_with(L"live|" + std::to_wstring(GetCurrentProcessId()) + L"|\\\\.\\pipe\\HelenHookProof-")) ||
             argument.find_first_of(L"\"\r\n") != std::wstring::npos) {
-            throw std::invalid_argument("Prepared worker requires an exact scalar session descriptor and container identity");
+            throw std::invalid_argument("Prepared worker requires an approved scalar/live session descriptor and container identity");
         }
         const std::filesystem::path& image = approvedImage.GetPath();
         ProcessAttributes attributes(5);

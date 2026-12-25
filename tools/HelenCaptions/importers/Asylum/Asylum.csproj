@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <DemakeHarnessRoot Condition="'$(DemakeHarnessRoot)' == ''">$(MSBuildThisFileDirectory)../../../../../helprojs/demake-harness</DemakeHarnessRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/HelenCaptions/HelenCaptions.csproj" />
+    <ProjectReference Include="$(DemakeHarnessRoot)/src/Unreal3/Unreal3.csproj" />
+  </ItemGroup>
+</Project>

@@ -13,13 +13,7 @@ namespace helen::sandbox {
         if (envelope.size() != 4096) { throw std::invalid_argument("Scalar source requires a fixed transport envelope"); }
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(8);
         try {
-            PipeIo::Connect(Pipe.Get());
-            ULONG client = 0;
-            if (!GetNamedPipeClientProcessId(Pipe.Get(), &client)) { throw std::system_error(GetLastError(), std::system_category(), "Scalar client identity"); }
-            if (client != worker.ProcessId() || WaitForSingleObject(worker.ProcessHandle(), 0) != WAIT_TIMEOUT) {
-                throw std::invalid_argument("Unexpected or exited scalar peer");
-            }
-            WorkerTokenPolicy::RequireRestricted(worker.ProcessHandle(), container);
+            (void)OpenAuthenticatedSession(worker, container);
             std::array<std::byte, 16> session{};
             if (BCryptGenRandom(nullptr, reinterpret_cast<PUCHAR>(session.data()), static_cast<ULONG>(session.size()), BCRYPT_USE_SYSTEM_PREFERRED_RNG) != 0) {
                 throw std::runtime_error("Scalar session entropy unavailable");

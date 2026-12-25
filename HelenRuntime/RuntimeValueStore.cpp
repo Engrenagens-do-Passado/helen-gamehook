@@ -1,12 +1,15 @@
 #include <HelenHook/RuntimeValueStore.h>
 
 #include <cmath>
+#include <atomic>
 #include <limits>
 #include <stdexcept>
 #include <string_view>
 
 namespace
 {
+    static_assert(std::atomic_ref<float>::is_always_lock_free, "Runtime slot publication must not acquire a lock");
+    static_assert(alignof(float) >= std::atomic_ref<float>::required_alignment, "Native float32 storage must meet atomic alignment");
     /**
      * @brief Canonical type string for the float32 runtime slot storage supported by Task 2.
      */
@@ -92,8 +95,23 @@ namespace helen
             return false;
         }
 
-        *found->second = converted_value;
+        std::atomic_ref<float>(*found->second).store(converted_value, std::memory_order_release);
         return true;
+    }
+
+    bool RuntimeValueStore::CompareExchangeDouble(const std::string& name, double expected, double value) {
+        const auto found = float32_values_.find(name);
+        if (found == float32_values_.end()) {
+            return false;
+        }
+        float expected_value = 0.0f;
+        float converted_value = 0.0f;
+        if (!TryConvertToFloat32(expected, expected_value) || static_cast<double>(expected_value) != expected ||
+            !TryConvertToFloat32(value, converted_value)) {
+            return false;
+        }
+        return std::atomic_ref<float>(*found->second).compare_exchange_strong(expected_value, converted_value,
+            std::memory_order_acq_rel, std::memory_order_acquire);
     }
 
     std::optional<double> RuntimeValueStore::TryGetDouble(const std::string& name) const
@@ -104,7 +122,7 @@ namespace helen
             return std::nullopt;
         }
 
-        return static_cast<double>(*found->second);
+        return static_cast<double>(std::atomic_ref<float>(*found->second).load(std::memory_order_acquire));
     }
 
     std::optional<void*> RuntimeValueStore::TryGetAddress(const std::string& name)
@@ -134,7 +152,7 @@ namespace helen
         RuntimeValueSnapshot snapshot;
         for (const auto& entry : float32_values_)
         {
-            snapshot.emplace(entry.first, static_cast<double>(*entry.second));
+            snapshot.emplace(entry.first, static_cast<double>(std::atomic_ref<float>(*entry.second).load(std::memory_order_acquire)));
         }
 
         return snapshot;
@@ -150,7 +168,7 @@ namespace helen
             DebugSlotView slot;
             slot.Id = entry.first;
             slot.Address = reinterpret_cast<std::uintptr_t>(entry.second.get());
-            slot.Value = static_cast<double>(*entry.second);
+            slot.Value = static_cast<double>(std::atomic_ref<float>(*entry.second).load(std::memory_order_acquire));
             debug_slots.push_back(slot);
         }
 
@@ -178,7 +196,7 @@ namespace helen
                 throw std::invalid_argument("Runtime snapshot contains a value that cannot be restored into float32 storage.");
             }
 
-            *entry.second = converted_value;
+            std::atomic_ref<float>(*entry.second).store(converted_value, std::memory_order_release);
         }
     }
 }

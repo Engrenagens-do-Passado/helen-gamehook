@@ -17,6 +17,10 @@ namespace helen
     public:
         /** @brief Stable hook identifier used by tooling and diagnostics. */
         std::string Id;
+        /** @brief Explicit opt-in to one shared installation only when every operational field and captured blob byte agrees across owners. */
+        bool Shared = false;
+        /** @brief Optional native live-interface dependency whose pack declaration and installed menu approval must exist before installation. */
+        std::optional<std::string> RequiredLiveInterface;
         /** @brief Module name that contains the target bytes or symbol. */
         std::string ModuleName;
         /** @brief Optional section name that narrows pattern resolution. */
@@ -35,5 +39,19 @@ namespace helen
         std::size_t ResumeOffsetFromTarget = 0;
         /** @brief Blob-backed native patch payload used by inline-jump-to-pack-blob actions. */
         HookBlobDefinition Blob;
+        /** @brief Detects declared relocations to the runtime's reserved generic menu entry aliases; arbitrary native machine code remains trusted. */
+        bool UsesLiveMenuEntry() const {
+            for (const HookBlobRelocationDefinition& relocation : Blob.Relocations) {
+                if (relocation.Source.Kind == "module-export" &&
+                    (relocation.Source.ExportName == "HelenMenuDispatch" || relocation.Source.ExportName == "@HelenMenuDispatch@24")) { return true; }
+            }
+            return false;
+        }
+        /** @brief Rejects missing required entry dependencies and malformed explicit identifiers without creating default authority. */
+        bool HasValidLiveRequirement() const {
+            if (!RequiredLiveInterface) { return !UsesLiveMenuEntry(); }
+            return !RequiredLiveInterface->empty() && RequiredLiveInterface->size() <= 128 && RequiredLiveInterface->front() != '.' &&
+                RequiredLiveInterface->find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789._-") == std::string::npos;
+        }
     };
 }
