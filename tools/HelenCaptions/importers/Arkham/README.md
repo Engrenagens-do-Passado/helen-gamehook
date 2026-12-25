@@ -106,3 +106,26 @@ dotnet C:\dev\helenhook\tools\HelenCaptions\importers\Arkham\bin\Release\net10.0
 ~~~
 
 O comando valida o build 13250859 do banco, a fonte e a tabela de nomes ingleses. Ele agrupa os textos importados em inglês e só aceita grupos com uma tradução PT-BR idêntica em todas as ocorrências. A chave representante recupera o texto e não identifica qual evento ocorreu. As máscaras usam a escala de 1280 × 720. O auxiliar também aceita o HUD em 1920 × 1080 e reduz cada linha separadamente para reutilizar o mesmo índice. O nome vem de uma correspondência independente com o prefixo visível na tela. O arquivo HKH1 inclui o SHA-256 do banco e deve ser recriado se o banco mudar. Mantenha o índice e o banco locais, pois contêm dados derivados do jogo.
+
+## Cobertura dos quatro Arkham
+
+O comando C# abaixo lê os quatro bancos prontos em modo somente leitura. Use as importações com acessibilidade, com HUD em inglês e sem edições autorais. O exemplo inclui os vídeos estéreo do City. Os diretórios são ilustrativos. O último caminho de entrada aponta para os arquivos originais do Knight, usados apenas para verificar o alfabeto, a tabela de nomes e as dimensões das máscaras. Nenhum jogo precisa estar em execução.
+
+~~~powershell
+Set-Location C:\dev\helen-gamehook\tools\HelenCaptions
+dotnet build HelenCaptions.slnx -c Release -p:DemakeHarnessRoot=C:\dev\helprojs\demake-harness
+$ark = '.\importers\Arkham\bin\Release\net10.0\Arkham.dll'
+$db = 'C:\dev\helencaptions\output'
+$report = Join-Path $db 'coverage-run-01'
+dotnet $ark --coverage $report "$db\asylum-accessible-en.db" "$db\city-accessible-stereo.db" "$db\origins-accessible.db" "$db\knight-channels.db" 'E:\steam\steamapps\common\Batman Arkham Knight\BmGame'
+dotnet .\tests\Checks\bin\Release\net10.0\Checks.dll --coverage $report
+~~~
+
+Use um destino novo a cada execução. Para acrescentar evidência de gameplay, anexe ao primeiro comando de execução quantos argumentos forem necessários no formato `asylum=caminho`, `city=caminho`, `origins=caminho` ou `knight=caminho`. Exemplo de argumento com espaços, `"city=D:\testes locais\campaign.log"`. Use um registro de apresentação por sessão. Arquivos idênticos para o mesmo jogo são rejeitados. Recortes diferentes da mesma sessão podem se sobrepor. Os arquivos de log não atestam a versão do banco em uso.
+
+- `coverage.md` resume eventos, lacunas, frases por idioma, identificação de falante, cinema e sessões. Um evento pode conter várias frases com tempos distintos. Ausência de texto importado não comprova ausência de fala.
+- `coverage.json` guarda a edição e o SHA-256 de cada banco, os detalhes dos índices e a identificação dos logs por hash. `hud.ptBR` é nulo para o Asylum. `candidateEvents` exige pelo menos uma frase elegível na forma simples, `completeEvents` exige todas e `anyFormEvents` também aceita o prefixo original quando suportado. O conjunto com prefixo e o simples podem se sobrepor. Os dados do Knight contam corpos candidatos, condicionados a um nome reconhecível e à confirmação visual. Os índices não comprovam que o motor envia cada uma das falas.
+- `events.csv` contém uma linha por exportação de gameplay. `all_wordings` soma registros de texto em todos os idiomas. `pt_br_prefixed` só se aplica ao City e ao Origins. Filtre `blockers` para investigar lacunas. Um mesmo texto pode ser bloqueado por outra ocorrência sem alinhamento. Os campos de ID de personagem e tipo de voz registram presença, sem deduzir identidade.
+- As sessões medem chamadas de apresentação conforme os marcadores existentes de cada adaptador. Repetições contam outra vez. O número depois de `Knight HUD cue` mede o comprimento do texto. Nenhum desses logs traz o ID do evento, por isso `distinctGameplayEvents` permanece nulo. A cobertura não mede progresso da campanha, áudio fora dos pacotes importados ou filmes sem faixa importada.
+
+Mantenha os três relatórios fora do Git. O CSV contém identificadores derivados do jogo. O comando de verificação usa os totais das quatro edições conhecidas, os índices de referência e a auditoria do Asylum.

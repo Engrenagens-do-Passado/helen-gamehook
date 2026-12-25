@@ -22,6 +22,10 @@ internal static class Checks {
 
     /// @brief Create a clean test database per invocation and optionally check a real import in read-only mode.
     static int Main(string[] args) {
+        if (args is ["--coverage", string directory]) {
+            CoverageChecks.Verify(directory);
+            return 0;
+        }
         if (args is ["--arkham" or "--city-stereo", string original, string accessible]) {
             try {
                 if (args[0] == "--city-stereo") {

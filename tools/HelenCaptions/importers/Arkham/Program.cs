@@ -16,6 +16,9 @@ internal static class Program {
 
     /// @brief Select the installed game and publish the database only after the package census agrees.
     static int Run(string[] args) {
+        if (args is ["--coverage", ..]) {
+            return ArkhamCoverage.Run(args);
+        }
         if (args is ["--knight-hud", string folderPath, string database, string indexPath]) {
             return KnightHudIndex.Build(folderPath, database, indexPath);
         }

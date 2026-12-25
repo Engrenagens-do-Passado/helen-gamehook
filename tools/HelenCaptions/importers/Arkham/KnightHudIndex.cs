@@ -4,8 +4,23 @@ using Microsoft.Data.Sqlite;
 
 /// @brief Build a private recognition index from verified English HUD assets and imported dialogue pairs.
 internal static class KnightHudIndex {
+    /// @brief The report and index must agree on the exact grouping and translation consensus.
+    internal const string Pairs = """
+            SELECT min(e.event_id),e.body,count(*)
+            FROM wording e LEFT JOIN wording p ON p.event_id=e.event_id AND p.cue_id=e.cue_id
+                    AND p.locale='pt-BR' AND p.origin='import'
+            WHERE e.event_id LIKE 'dialogue:%' AND e.locale='en' AND e.origin='import'
+            GROUP BY e.body HAVING count(*)=count(p.body) AND count(DISTINCT p.body)=1
+            ORDER BY e.body
+            """;
+
+    /// @brief Only native advances that fit the HKH1 mask bounds can be used by either consumer.
+    internal static bool Fits(double length, bool label) {
+        return length >= 12 && length <= (label ? 320 : 770);
+    }
+
     /// @brief Names are independent candidates. A voice type alone can never select a display name.
-    static SortedSet<string> Names(string path) {
+    internal static SortedSet<string> Names(string path) {
         byte[] data = File.ReadAllBytes(path);
         if (Convert.ToHexString(SHA256.HashData(data)) != "BC4DD1985CE80D72260C8C0F355F2E54C8D3FED7979725B58359A91C796A057A") {
             throw new InvalidDataException("Unknown Knight English name table");
@@ -23,9 +38,9 @@ internal static class KnightHudIndex {
     }
 
     /// @brief Bind each mask to a name or a representative event ID, preserving exact wording in the catalog.
-    static bool Write(BinaryWriter writer, KnightHudFont font, string id, string text, int limit) {
+    static bool Write(BinaryWriter writer, KnightHudFont font, string id, string text, bool label) {
         double length = font.Measure(text);
-        if (length < 12 || length > limit) { return false; }
+        if (!Fits(length, label)) { return false; }
         byte[] key = Encoding.UTF8.GetBytes(id);
         writer.Write(key.Length);
         writer.Write(key);
@@ -57,19 +72,12 @@ internal static class KnightHudIndex {
         writer.Write(0);
         int labels = 0, bodies = 0, entries = 0;
         foreach (string name in Names(Path.Combine(root,"Localization","INT","CHARACTER.int"))) {
-            if (Write(writer, font, name, name + ": ", 320)) { ++labels; }
+            if (Write(writer, font, name, name + ": ", true)) { ++labels; }
         }
-        cmd.CommandText = """
-            SELECT min(e.event_id),e.body,count(*)
-            FROM wording e LEFT JOIN wording p ON p.event_id=e.event_id AND p.cue_id=e.cue_id
-                    AND p.locale='pt-BR' AND p.origin='import'
-            WHERE e.event_id LIKE 'dialogue:%' AND e.locale='en' AND e.origin='import'
-            GROUP BY e.body HAVING count(*)=count(p.body) AND count(DISTINCT p.body)=1
-            ORDER BY e.body
-            """;
+        cmd.CommandText = Pairs;
         using SqliteDataReader rows = cmd.ExecuteReader();
         while (rows.Read()) {
-            if (Write(writer, font, rows.GetString(0), rows.GetString(1), 770)) {
+            if (Write(writer, font, rows.GetString(0), rows.GetString(1), false)) {
                 ++bodies;
                 entries += rows.GetInt32(2);
             }
