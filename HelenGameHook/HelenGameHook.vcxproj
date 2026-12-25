@@ -140,6 +140,8 @@
     <ClCompile Include="..\games\HelenBatmanAA\scripts\live-subtitles\AsylumMovieCaptions.cpp" />
     <ClCompile Include="..\games\HelenBatmanOrigins\OriginsCaptions.cpp" />
     <ClCompile Include="..\games\HelenBatmanCity\CityCaptionPreview.cpp" />
+    <ClCompile Include="..\games\HelenBatmanCity\CityRemasterMenu.cpp" />
+    <ClCompile Include="..\games\HelenBatmanCity\CityPhysX.cpp" />
     <ClCompile Include="..\games\HelenBatmanAA\scripts\live-subtitles\AsylumCaptionAdapter.cpp" />
     <ClCompile Include="LiveScriptExports.cpp" />
     <ClCompile Include="NumericMenuExternalInterface.cpp" />

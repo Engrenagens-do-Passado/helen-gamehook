@@ -7,6 +7,7 @@
 #include "../games/HelenBatmanAA/scripts/live-subtitles/AsylumMovieCaptions.h"
 #include "../games/HelenBatmanOrigins/OriginsCaptions.h"
 #include "../games/HelenBatmanCity/CityCaptionPreview.h"
+#include "../games/HelenBatmanCity/CityRemasterMenu.h"
 #endif
 #include <HelenHook/ActivePackSetBuilder.h>
 #include <HelenHook/BuildRuntimeCoordinator.h>
@@ -72,6 +73,8 @@ namespace
     std::unique_ptr<helen::AsylumMovieCaptions> g_movie_captions;
     /** @brief Origins and City route the active HUD string through the shared caption renderer. */
     std::unique_ptr<helen::OriginsCaptions> g_origins_captions;
+    /** @brief Optional window menu; only a staged Remaster pack requests it. */
+    std::unique_ptr<helen::CityRemasterMenu> g_city_menu;
     /** @brief Only the City preview pack can request a persistent, explicitly marked sample. */
     std::unique_ptr<helen::CityCaptionPreview> g_city_preview;
     /** @brief Only the standalone City dialogue pack needs its two GFx calls bound after graphics startup. */
@@ -778,6 +781,13 @@ namespace
                 g_origins_captions = std::make_unique<helen::OriginsCaptions>(
                     loaded.BuildDirectory / L"captions.db", 2, g_command_dispatcher->TryGetInt("city.captionLanguage").value(),
                     presentation, helen::OriginsCaptions::Edition::City3718300);
+                if (g_command_dispatcher->TryGetInt("city.remaster") == 1) {
+                    g_city_menu = std::make_unique<helen::CityRemasterMenu>(*g_origins_captions,
+                        g_command_dispatcher->TryGetInt("city.size").value(),
+                        g_command_dispatcher->TryGetInt("city.background").value(),
+                        g_command_dispatcher->TryGetInt("city.names").value() == 1,
+                        g_command_dispatcher->TryGetInt("city.colors").value() == 1);
+                }
                 g_city_waiting_for_input = true;
                 continue;
             }
@@ -943,6 +953,7 @@ namespace
         g_d3d9_texture_hooks.reset();
 #if defined(HELEN_ENABLE_SCRIPT_LIVE)
         g_movie_captions.reset();
+        g_city_menu.reset();
         g_origins_captions.reset();
         g_city_preview.reset();
         g_city_waiting_for_input = false;
@@ -983,6 +994,7 @@ namespace
 #if defined(HELEN_ENABLE_SCRIPT_LIVE)
         static_cast<void>(g_live_scripts.release());
         static_cast<void>(g_movie_captions.release());
+        static_cast<void>(g_city_menu.release());
         static_cast<void>(g_origins_captions.release());
         static_cast<void>(g_city_preview.release());
 #endif
@@ -1100,6 +1112,7 @@ extern "C" __declspec(dllexport) BOOL __stdcall HelenInitializeCitySubtitles() n
             return FALSE;
         }
         g_city_waiting_for_input = false;
+        if (g_city_menu) { g_city_menu->Start(); }
         helen::Log(L"[city] installed both GFx subtitle callbacks at DirectInput8Create");
         return TRUE;
     } catch (const std::exception& error) {
