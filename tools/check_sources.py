@@ -8,7 +8,7 @@ import subprocess
 
 # Only source formats and development metadata belong in these repositories.
 SUFFIXES = set(".cpp .h .c .cs .csproj .sln .slnx .vcxproj .props .targets .ts .js .cjs .mk .def .md .txt .py .ps1 .sql .json .jsonc .inc .as .lzo".split())
-SPECIAL = {".gitmodules", ".gitignore", "Makefile", "COPYING"}
+SPECIAL = {".gitattributes", ".gitmodules", ".gitignore", "Makefile", "COPYING"}
 FORBIDDEN = {"bin", "obj", "output", "artifacts", "generated", "extracted", "__pycache__", "node_modules"}
 SENSITIVE = re.compile(rb"(?i)(?:-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[a-z0-9]{30,}|github_pat_[a-z0-9_]{40,}|AKIA[A-Z0-9]{16}|https?://[^/\s:@]+:[^/\s@]+@|data:image/[^;]+;base64,|[a-z0-9+/]{800})")
 LEGACY_EDITOR = {"b7f920cae23b1e101bdeca1123d190d0c794a4d9","3cb174efa63a7d946173b631a4469161ffed8242"}

@@ -1,0 +1,2 @@
+# Keep the generated catalog byte-identical on Windows and Linux.
+/tools/GameAccessibility/docs/registry.md text eol=lf
